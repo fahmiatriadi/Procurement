@@ -1,0 +1,21 @@
+packages:
+  "framer-motion": "For elegant page transitions and modal animations"
+  "date-fns": "For formatting timestamps beautifully"
+  "react-hook-form": "For robust and performant form state management"
+  "@hookform/resolvers": "For integrating Zod validation with react-hook-form"
+  "clsx": "For merging dynamic class names"
+  "tailwind-merge": "For resolving Tailwind class conflicts"
+  "lucide-react": "For premium crisp icons across the application"
+
+images:
+  - path: "artifacts/procurement/public/images/login-bg.png"
+    description: "Abstract modern enterprise architectural background, deep navy blue and stark white, geometric lines, subtle glassmorphism, 3d render, professional corporate feel"
+    aspect_ratio: "16:9"
+  - path: "artifacts/procurement/public/images/logo.png"
+    description: "Minimalist geometric corporate logo mark, deep navy blue, representing procurement, logistics, and supply chain, transparent background"
+    aspect_ratio: "1:1"
+
+notes:
+  - API hooks are pre-generated in @workspace/api-client-react
+  - wouter is used for routing
+  - React Query v5 is used for state management

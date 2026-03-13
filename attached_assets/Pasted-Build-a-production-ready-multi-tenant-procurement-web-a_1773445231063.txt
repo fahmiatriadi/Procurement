@@ -1,0 +1,93 @@
+Build a production-ready multi-tenant procurement web application foundation for internal business use.
+
+Tech stack requirements:
+- Laravel
+- PostgreSQL
+- modern responsive admin UI
+- mobile-friendly layout
+- clean architecture
+- secure authentication
+- role-based access control
+
+Main goal for this phase:
+Only build the FOUNDATION of the system first, not the full procurement features yet.
+
+Phase 1 features to build:
+1. Authentication
+   - login
+   - logout
+   - forgot password if possible
+
+2. Multi-tenant foundation
+   - tenants table
+   - each tenant has:
+     - name
+     - unique code
+     - logo
+     - address
+     - email
+     - phone
+     - default branch code
+     - active/inactive status
+
+3. User management
+   - users can belong to a tenant
+   - secure login
+   - active/inactive users
+   - name
+   - email
+   - password
+   - phone
+   - tenant relation
+
+4. Roles and permissions
+   Required roles:
+   - Superadmin
+   - Admin
+   - GA
+
+5. Access rules
+   - Superadmin can access all tenants
+   - Admin can only access data inside their own tenant
+   - GA can only access data inside their own tenant
+   - tenant data must be isolated
+
+6. Admin panel pages
+   - dashboard
+   - tenants management
+   - users management
+   - roles management
+
+7. Dashboard
+   - simple dashboard with summary cards
+   - total tenants
+   - total users
+   - total active users
+
+8. Seeders
+   - create default Superadmin account
+   - create sample tenant
+   - create sample Admin
+   - create sample GA
+
+9. Coding quality
+   - clean migrations
+   - models
+   - controllers/resources
+   - validation
+   - policies / permissions
+   - readable folder structure
+
+Important:
+- Do NOT build vendor, PO, SPK, approval, PDF, or export yet.
+- Only build the foundation first.
+- Make the UI look modern, clean, and mobile-friendly.
+- Use best practices.
+- Prepare the architecture so procurement modules can be added later.
+
+After building, explain:
+- project structure
+- how to run migrations
+- default login credentials
+- what has been completed
+- what should be built next

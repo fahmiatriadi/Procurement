@@ -1,0 +1,89 @@
+import { Switch, Route, Router as WouterRouter } from "wouter";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { Toaster } from "@/components/ui/toaster";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { AuthProvider, useAuth } from "@/hooks/use-auth";
+import NotFound from "@/pages/not-found";
+
+import Login from "@/pages/Login";
+import Dashboard from "@/pages/Dashboard";
+import Tenants from "@/pages/Tenants";
+import Users from "@/pages/Users";
+import Roles from "@/pages/Roles";
+
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      retry: 1,
+      refetchOnWindowFocus: false,
+    },
+  },
+});
+
+function ProtectedRoute({ component: Component, superadminOnly = false }: { component: any, superadminOnly?: boolean }) {
+  const { user, isLoading, isSuperadmin } = useAuth();
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <div className="w-10 h-10 border-4 border-primary border-t-accent rounded-full animate-spin" />
+      </div>
+    );
+  }
+
+  if (!user) {
+    return null; // The AuthProvider useEffect handles redirect to /login
+  }
+
+  if (superadminOnly && !isSuperadmin) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center bg-background p-4 text-center">
+        <h1 className="text-4xl font-display font-bold text-primary mb-2">Access Denied</h1>
+        <p className="text-muted-foreground">You do not have permission to view this page.</p>
+      </div>
+    );
+  }
+
+  return <Component />;
+}
+
+function Router() {
+  return (
+    <Switch>
+      <Route path="/login" component={Login} />
+      <Route path="/">
+        {() => <ProtectedRoute component={Dashboard} />}
+      </Route>
+      <Route path="/dashboard">
+        {() => <ProtectedRoute component={Dashboard} />}
+      </Route>
+      <Route path="/tenants">
+        {() => <ProtectedRoute component={Tenants} superadminOnly />}
+      </Route>
+      <Route path="/users">
+        {() => <ProtectedRoute component={Users} />}
+      </Route>
+      <Route path="/roles">
+        {() => <ProtectedRoute component={Roles} />}
+      </Route>
+      <Route component={NotFound} />
+    </Switch>
+  );
+}
+
+function App() {
+  return (
+    <QueryClientProvider client={queryClient}>
+      <TooltipProvider>
+        <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
+          <AuthProvider>
+            <Router />
+          </AuthProvider>
+        </WouterRouter>
+        <Toaster />
+      </TooltipProvider>
+    </QueryClientProvider>
+  );
+}
+
+export default App;
