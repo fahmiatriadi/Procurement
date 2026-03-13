@@ -101,7 +101,7 @@ export default function Login() {
                 <div className="p-4 rounded-xl bg-destructive/10 border border-destructive/20 flex items-start gap-3">
                   <Shield className="w-5 h-5 text-destructive shrink-0 mt-0.5" />
                   <p className="text-sm text-destructive font-medium">
-                    {error.response?.data?.message || "Invalid credentials. Please try again."}
+                    {(error as any)?.data?.message || error.message || "Invalid credentials. Please try again."}
                   </p>
                 </div>
               )}

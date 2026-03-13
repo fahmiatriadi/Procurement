@@ -43,6 +43,8 @@ artifacts-monorepo/
 5. **Role-based access control** — middleware enforcing per-role permissions
 6. **Dashboard** — stats cards for tenants and users
 7. **Admin panel pages** — Dashboard, Tenants, Users, Roles
+8. **Error handling** — inline error/success banners in all forms; clean 409 Conflict responses for duplicate code/email; friendly login error messages
+9. **Session cookies** — `credentials: 'include'` on all API requests ensures auth cookies are always sent
 
 ### Database Schema
 - `tenants` — multi-tenant companies
@@ -57,7 +59,7 @@ artifacts-monorepo/
 | GA | ga@gsmtenant.com | password123 |
 
 ### Sample Tenant
-- **PT Grosir Sumber Makmur** — code: GSM, branch: JKT
+- **PT Gemilang Sukses Mandiri** — code: GESM
 
 ## API Endpoints
 

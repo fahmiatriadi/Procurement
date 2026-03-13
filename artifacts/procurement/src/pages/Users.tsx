@@ -15,8 +15,27 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { format } from "date-fns";
-import { Plus, Search, Edit2, Trash2, Users as UsersIcon } from "lucide-react";
+import { Plus, Search, Edit2, Trash2, Users as UsersIcon, CheckCircle, AlertCircle } from "lucide-react";
+
 import { useAuth } from "@/hooks/use-auth";
+
+function ErrorBanner({ message }: { message: string }) {
+  return (
+    <div className="flex items-start gap-3 p-3 rounded-xl bg-destructive/10 border border-destructive/20 text-destructive text-sm">
+      <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
+      <span>{message}</span>
+    </div>
+  );
+}
+
+function SuccessBanner({ message }: { message: string }) {
+  return (
+    <div className="flex items-start gap-3 p-3 rounded-xl bg-green-500/10 border border-green-500/20 text-green-700 text-sm">
+      <CheckCircle className="h-4 w-4 shrink-0 mt-0.5" />
+      <span>{message}</span>
+    </div>
+  );
+}
 
 const userSchema = z.object({
   name: z.string().min(2, "Name is required"),
@@ -36,11 +55,19 @@ export default function Users() {
   const [isCreateModalOpen, setCreateModalOpen] = useState(false);
   const [editingUser, setEditingUser] = useState<any>(null);
   const [deletingUser, setDeletingUser] = useState<any>(null);
+  const [createError, setCreateError] = useState<string | null>(null);
+  const [editError, setEditError] = useState<string | null>(null);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
   const queryClient = useQueryClient();
   const { data, isLoading } = useListUsers({ search });
   const { data: roles } = useListRoles();
   const { data: tenants } = useListTenants();
+
+  const showSuccess = (msg: string) => {
+    setSuccessMessage(msg);
+    setTimeout(() => setSuccessMessage(null), 4000);
+  };
 
   const { mutate: createUser, isPending: isCreating } = useCreateUser({
     mutation: {
@@ -48,7 +75,14 @@ export default function Users() {
         queryClient.invalidateQueries({ queryKey: getListUsersQueryKey() });
         setCreateModalOpen(false);
         createForm.reset();
-      }
+        setCreateError(null);
+        showSuccess("User created successfully!");
+      },
+      onError: (err: any) => {
+        const msg = err?.data?.message || err?.message || "Failed to create user.";
+        const isDuplicate = msg.toLowerCase().includes("duplicate") || msg.toLowerCase().includes("unique") || msg.toLowerCase().includes("already");
+        setCreateError(isDuplicate ? "A user with this email already exists." : msg);
+      },
     }
   });
 
@@ -57,7 +91,13 @@ export default function Users() {
       onSuccess: () => {
         queryClient.invalidateQueries({ queryKey: getListUsersQueryKey() });
         setEditingUser(null);
-      }
+        setEditError(null);
+        showSuccess("User updated successfully!");
+      },
+      onError: (err: any) => {
+        const msg = err?.data?.message || err?.message || "Failed to update user.";
+        setEditError(msg);
+      },
     }
   });
 
@@ -66,7 +106,12 @@ export default function Users() {
       onSuccess: () => {
         queryClient.invalidateQueries({ queryKey: getListUsersQueryKey() });
         setDeletingUser(null);
-      }
+        showSuccess("User deleted successfully!");
+      },
+      onError: (err: any) => {
+        const msg = err?.data?.message || err?.message || "Failed to delete user.";
+        alert(msg);
+      },
     }
   });
 
@@ -118,6 +163,12 @@ export default function Users() {
           <Plus className="mr-2 h-4 w-4" /> Add User
         </Button>
       </div>
+
+      {successMessage && (
+        <div className="mb-4">
+          <SuccessBanner message={successMessage} />
+        </div>
+      )}
 
       <Card className="overflow-hidden bg-white/50 backdrop-blur-sm">
         <div className="p-4 border-b border-border bg-white flex items-center gap-4">
@@ -210,8 +261,9 @@ export default function Users() {
       </div>
 
       {/* CREATE MODAL */}
-      <Modal isOpen={isCreateModalOpen} onClose={() => setCreateModalOpen(false)} title="Create New User">
+      <Modal isOpen={isCreateModalOpen} onClose={() => { setCreateModalOpen(false); setCreateError(null); }} title="Create New User">
         <form onSubmit={createForm.handleSubmit(submitCreate)} className="space-y-4">
+          {createError && <ErrorBanner message={createError} />}
           <div className="grid grid-cols-2 gap-4">
             <div className="col-span-2">
               <Label>Full Name</Label>
@@ -270,8 +322,9 @@ export default function Users() {
       </Modal>
 
       {/* EDIT MODAL */}
-      <Modal isOpen={!!editingUser} onClose={() => setEditingUser(null)} title="Edit User">
+      <Modal isOpen={!!editingUser} onClose={() => { setEditingUser(null); setEditError(null); }} title="Edit User">
         <form onSubmit={editForm.handleSubmit(submitEdit)} className="space-y-4">
+          {editError && <ErrorBanner message={editError} />}
           <div className="grid grid-cols-2 gap-4">
             <div className="col-span-2">
               <Label>Full Name</Label>

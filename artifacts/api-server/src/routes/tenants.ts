@@ -13,6 +13,10 @@ import {
 
 const router = Router();
 
+function isUniqueViolation(err: any): boolean {
+  return err?.code === "23505" || err?.cause?.code === "23505";
+}
+
 router.use(requireAuth);
 
 router.get("/", async (req, res) => {
@@ -86,6 +90,10 @@ router.post("/", requireRole("superadmin"), async (req, res) => {
       updatedAt: tenant.updatedAt.toISOString(),
     });
   } catch (err: any) {
+    if (isUniqueViolation(err)) {
+      res.status(409).json({ error: "Conflict", message: "Tenant code already exists. Please use a different code." });
+      return;
+    }
     res.status(400).json({ error: "Bad Request", message: err.message });
   }
 });
@@ -150,6 +158,10 @@ router.put("/:id", requireRole("superadmin"), async (req, res) => {
       updatedAt: tenant.updatedAt.toISOString(),
     });
   } catch (err: any) {
+    if (isUniqueViolation(err)) {
+      res.status(409).json({ error: "Conflict", message: "Tenant code already exists. Please use a different code." });
+      return;
+    }
     res.status(400).json({ error: "Bad Request", message: err.message });
   }
 });

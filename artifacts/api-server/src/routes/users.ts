@@ -14,6 +14,10 @@ import {
 
 const router = Router();
 
+function isUniqueViolation(err: any): boolean {
+  return err?.code === "23505" || err?.cause?.code === "23505";
+}
+
 router.use(requireAuth);
 
 function formatUser(user: any, role: any, tenant: any) {
@@ -150,8 +154,8 @@ router.post("/", requireRole("superadmin", "admin"), async (req, res) => {
 
     res.status(201).json(formatUser(user, role, tenant));
   } catch (err: any) {
-    if (err.code === "23505") {
-      res.status(409).json({ error: "Conflict", message: "Email already exists" });
+    if (isUniqueViolation(err)) {
+      res.status(409).json({ error: "Conflict", message: "A user with this email already exists." });
       return;
     }
     res.status(400).json({ error: "Bad Request", message: err.message });
@@ -228,6 +232,10 @@ router.put("/:id", requireRole("superadmin", "admin"), async (req, res) => {
 
     res.json(formatUser(updated, role, tenant));
   } catch (err: any) {
+    if (isUniqueViolation(err)) {
+      res.status(409).json({ error: "Conflict", message: "A user with this email already exists." });
+      return;
+    }
     res.status(400).json({ error: "Bad Request", message: err.message });
   }
 });
