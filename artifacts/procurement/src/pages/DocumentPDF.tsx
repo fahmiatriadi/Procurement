@@ -164,6 +164,8 @@ export default function DocumentPDF() {
   const companyAddress = lh?.address ?? (profile as any)?.address ?? "";
   const companyPhone = lh?.phone ?? (profile as any)?.phone ?? "";
   const companyNpwp = lh?.npwp ?? (profile as any)?.npwp ?? "";
+  const companyEmail = lh?.email ?? (profile as any)?.email ?? "";
+  const companyWebsite = (profile as any)?.website ?? "";
 
   const termsText: string = (profile as any)?.defaultTermsConditions?.trim()
     ? (profile as any).defaultTermsConditions.trim()
@@ -266,10 +268,18 @@ export default function DocumentPDF() {
             <div>
               <div style={{ fontSize: "14pt", fontWeight: "700", color: "#1e3a5f", lineHeight: 1.2 }}>{companyName}</div>
               {companyAddress && <div style={{ fontSize: "8pt", color: "#4b5563", marginTop: "2px" }}>{companyAddress}</div>}
-              {(companyPhone || companyNpwp) && (
-                <div style={{ fontSize: "8pt", color: "#4b5563" }}>
-                  {companyPhone && `Tel: ${companyPhone}`}{companyPhone && companyNpwp ? "  |  " : ""}
+              {(companyPhone || companyEmail) && (
+                <div style={{ fontSize: "8pt", color: "#4b5563", marginTop: "1px" }}>
+                  {companyPhone && `Tel: ${companyPhone}`}
+                  {companyPhone && companyEmail ? "  |  " : ""}
+                  {companyEmail && `Email: ${companyEmail}`}
+                </div>
+              )}
+              {(companyNpwp || companyWebsite) && (
+                <div style={{ fontSize: "8pt", color: "#4b5563", marginTop: "1px" }}>
                   {companyNpwp && `NPWP: ${companyNpwp}`}
+                  {companyNpwp && companyWebsite ? "  |  " : ""}
+                  {companyWebsite && `Website: ${companyWebsite}`}
                 </div>
               )}
             </div>
