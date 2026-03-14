@@ -584,6 +584,40 @@ router.post("/:id/cancel", async (req, res) => {
   }
 });
 
+// POST /documents/:id/pdf-generated — Audit log entry for PDF generation
+router.post("/:id/pdf-generated", async (req, res) => {
+  try {
+    const id = Number(req.params.id);
+    const caller = req.user!;
+    const [doc] = await db.select({ tenantId: procurementDocumentsTable.tenantId, documentNo: procurementDocumentsTable.documentNo, documentType: procurementDocumentsTable.documentType, status: procurementDocumentsTable.status, currentRevisionNo: procurementDocumentsTable.currentRevisionNo })
+      .from(procurementDocumentsTable).where(eq(procurementDocumentsTable.id, id)).limit(1);
+    if (!doc) { res.status(404).json({ error: "Not Found" }); return; }
+    if (caller.roleSlug !== "superadmin" && doc.tenantId !== caller.tenantId) {
+      res.status(403).json({ error: "Forbidden" }); return;
+    }
+    await logAudit(caller, "pdf_generated", "document", id,
+      `Generated PDF for ${doc.documentType} ${doc.documentNo}${doc.currentRevisionNo > 0 ? ` Rev ${doc.currentRevisionNo}` : ""}`
+    );
+    await logDocEvent({
+      documentId: id,
+      actorId: caller.id,
+      action: "PDF_GENERATED",
+      note: `PDF generated — status: ${doc.status}, rev: ${doc.currentRevisionNo}`,
+      metadata: {
+        documentId: id,
+        revisionNo: doc.currentRevisionNo,
+        generatedBy: caller.id,
+        generatedAt: new Date().toISOString(),
+        documentStatus: doc.status,
+        source: req.body.source ?? "unknown",
+      },
+    });
+    res.json({ success: true });
+  } catch (err: any) {
+    res.status(400).json({ error: "Bad Request", message: err.message });
+  }
+});
+
 // DELETE /documents/:id — Superadmin + Admin only; document must be Draft
 router.delete("/:id", requireRole("admin", "superadmin"), async (req, res) => {
   try {

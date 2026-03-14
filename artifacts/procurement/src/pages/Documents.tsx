@@ -3,8 +3,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { customFetch } from "@workspace/api-client-react";
 import { SidebarLayout } from "@/components/layout/SidebarLayout";
 import { Button, Input, Card, Label, Textarea } from "@/components/ui";
-import { Plus, Search, FileText, Eye, XCircle, Trash2 } from "lucide-react";
-import { format } from "date-fns";
+import { Plus, Search, FileText, Eye, XCircle, Trash2, FileDown } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { useAuth } from "@/hooks/use-auth";
 
@@ -213,6 +212,16 @@ export default function Documents() {
                         >
                           <Eye className="h-4 w-4" />
                         </Button>
+                        {(d.status === "draft" || d.status === "submitted" || d.status === "approved") && (
+                          <Button
+                            variant="ghost" size="icon"
+                            className="h-8 w-8 text-blue-600 hover:text-blue-800 hover:bg-blue-50"
+                            title="Generate PDF"
+                            onClick={e => { e.stopPropagation(); window.open(`${BASE}documents/${d.id}/pdf?source=list_action`, "_blank"); }}
+                          >
+                            <FileDown className="h-4 w-4" />
+                          </Button>
+                        )}
                         {canCancel && (
                           <Button
                             variant="ghost" size="icon"

@@ -5,7 +5,7 @@ import { SidebarLayout } from "@/components/layout/SidebarLayout";
 import { Button, Input, Label, Modal, Card } from "@/components/ui";
 import {
   ArrowLeft, Edit2, Send, CheckCircle2, XCircle, RotateCcw, Plus, Trash2,
-  AlertCircle, Clock, User, FileText, DollarSign, ChevronRight, GitBranch, History
+  AlertCircle, Clock, User, FileText, DollarSign, ChevronRight, GitBranch, History, FileDown
 } from "lucide-react";
 import { format } from "date-fns";
 import { useLocation, useParams } from "wouter";
@@ -301,6 +301,17 @@ export default function DocumentDetail() {
           {doc.status === "approved" && (
             <Button size="sm" variant="outline" onClick={() => { setRevChangeSummary(""); setActionError(null); setRequestRevOpen(true); }}>
               <GitBranch className="h-4 w-4 mr-2" />Create Revision
+            </Button>
+          )}
+          {/* Generate PDF */}
+          {(doc.status === "draft" || doc.status === "submitted" || doc.status === "approved") && (
+            <Button
+              size="sm"
+              variant="outline"
+              className="border-blue-300 text-blue-700 hover:bg-blue-50"
+              onClick={() => window.open(`${BASE}documents/${id}/pdf?source=detail_page`, "_blank")}
+            >
+              <FileDown className="h-4 w-4 mr-2" />Generate PDF
             </Button>
           )}
           {/* Realization */}

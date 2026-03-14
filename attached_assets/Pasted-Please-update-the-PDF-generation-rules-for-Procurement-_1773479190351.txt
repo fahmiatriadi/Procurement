@@ -1,0 +1,138 @@
+Please update the PDF generation rules for Procurement Documents.
+
+--------------------------------------------------
+1. ALLOWED DOCUMENT STATUSES
+--------------------------------------------------
+
+PDF generation must be allowed for the following statuses:
+
+- Draft
+- Submitted
+- Approved
+
+PDF generation must NOT be allowed for:
+
+- Rejected
+- Cancelled
+
+If a user attempts to generate PDF for Rejected or Cancelled documents, block the action and display a clear message explaining that PDF generation is not allowed for those statuses.
+
+--------------------------------------------------
+2. STATUS DISPLAY INSIDE PDF
+--------------------------------------------------
+
+The document status must be clearly visible inside the generated PDF.
+
+Rules:
+
+Draft
+- display status label: "Status: Draft"
+- add a visible watermark "DRAFT" across the document background
+
+Submitted
+- display status label: "Status: Submitted (Pending Approval)"
+- watermark is optional but not required
+
+Approved
+- display status label or treat as final document
+- watermark should NOT appear
+
+--------------------------------------------------
+3. REVISION HANDLING
+--------------------------------------------------
+
+If the document has an approved revision:
+
+Display the original document number plus revision suffix.
+
+Example:
+SPK/GSM/JKT/III/2026/0006 Rev 1
+
+Use the current approved revision number from the document.
+
+--------------------------------------------------
+4. REVISION DRAFT / SUBMITTED CASE
+--------------------------------------------------
+
+If there is a revision draft or submitted revision that is not yet approved:
+
+The generated PDF must still use the currently approved version of the document.
+
+Do NOT generate PDF using revision draft data.
+
+Example:
+Approved version = Rev 1
+Revision draft = Rev 2 (not approved)
+
+Generated PDF must still show:
+Rev 1
+
+--------------------------------------------------
+5. UI PLACEMENT
+--------------------------------------------------
+
+Allow PDF generation from two locations:
+
+A. Document Detail Page
+Add a primary button:
+Generate PDF
+
+B. Documents Table Action Menu
+Add quick action:
+Generate PDF
+
+Only show this action if document status is:
+Draft, Submitted, or Approved.
+
+--------------------------------------------------
+6. LETTERHEAD AND DOCUMENT DATA
+--------------------------------------------------
+
+Use the tenant identity system already implemented:
+
+- tenant logo
+- tenant default letterhead
+- tenant company profile information
+
+Ensure the correct letterhead is applied in the generated PDF.
+
+--------------------------------------------------
+7. ACTIVITY LOG
+--------------------------------------------------
+
+Every PDF generation must create an audit log entry.
+
+Action name:
+PDF_GENERATED
+
+Log metadata should include:
+- document_id
+- revision_no
+- generated_by (actor_id)
+- generated_at
+- document_status
+- source (detail_page or list_action)
+
+--------------------------------------------------
+8. SECURITY AND TENANT ISOLATION
+--------------------------------------------------
+
+Ensure:
+
+- Superadmin can generate PDF within permitted scope
+- Admin can generate PDF for documents in their tenant
+- GA may generate PDF only if allowed by role permissions
+- tenant isolation must remain enforced
+
+--------------------------------------------------
+9. REPORT BACK
+--------------------------------------------------
+
+After implementing, explain:
+
+1. what status rules are enforced
+2. how Draft and Submitted status appear in PDF
+3. how revision numbers are applied
+4. how revision drafts are handled
+5. where the Generate PDF actions were added
+6. how PDF generation is logged
