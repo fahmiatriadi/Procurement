@@ -315,7 +315,12 @@ export default function DocumentDetail() {
                         return (
                           <tr key={item.id || idx}>
                             <td className="px-4 py-3 text-muted-foreground text-xs">{item.itemNo}</td>
-                            <td className="px-4 py-3 font-medium">{item.description}</td>
+                            <td className="px-4 py-3">
+                              <div className="font-medium">{item.description}</div>
+                              {item.remark && (
+                                <div className="mt-0.5 text-xs text-muted-foreground whitespace-pre-line leading-relaxed">{item.remark}</div>
+                              )}
+                            </td>
                             <td className="px-4 py-3 text-right">{Number(item.qty).toLocaleString()}</td>
                             <td className="px-4 py-3 text-muted-foreground">{item.unit || "—"}</td>
                             <td className="px-4 py-3 text-right">{formatIDR(item.unitPrice)}</td>

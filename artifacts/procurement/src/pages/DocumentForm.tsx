@@ -19,7 +19,7 @@ async function apiFetch(path: string, options?: RequestInit) {
   }
 }
 
-const EMPTY_ITEM = { itemNo: 1, description: "", qty: 1, unit: "unit", unitPrice: 0, ppnApplicable: false, ppnRate: 11, pphApplicable: false, pphType: "", pphRate: 0, notes: "" };
+const EMPTY_ITEM = { itemNo: 1, description: "", remark: "", qty: 1, unit: "unit", unitPrice: 0, ppnApplicable: false, ppnRate: 11, pphApplicable: false, pphType: "", pphRate: 0, notes: "" };
 
 function calcItem(item: any) {
   const subtotal = Number(item.qty) * Number(item.unitPrice);
@@ -75,7 +75,8 @@ export default function DocumentForm() {
       setNotes((existingDoc as any).notes || "");
       if ((existingDoc as any).items?.length > 0) {
         setItems((existingDoc as any).items.map((i: any) => ({
-          itemNo: i.itemNo, description: i.description, qty: Number(i.qty), unit: i.unit || "unit",
+          itemNo: i.itemNo, description: i.description, remark: i.remark || "",
+          qty: Number(i.qty), unit: i.unit || "unit",
           unitPrice: Number(i.unitPrice), ppnApplicable: i.ppnApplicable, ppnRate: Number(i.ppnRate),
           pphApplicable: i.pphApplicable, pphType: i.pphType || "", pphRate: Number(i.pphRate), notes: i.notes || "",
           _id: i.id,
@@ -244,7 +245,23 @@ export default function DocumentForm() {
                     )}
                   </div>
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3 mb-3">
-                    <div className="lg:col-span-4"><Label>Description *</Label><Input value={item.description} onChange={e => updateItem(idx, "description", e.target.value)} placeholder="Item description" /></div>
+                    <div className="lg:col-span-4">
+                      <Label>Description *</Label>
+                      <Input value={item.description} onChange={e => updateItem(idx, "description", e.target.value)} placeholder="Item description" />
+                    </div>
+                    <div className="lg:col-span-4">
+                      <Label className="flex items-center gap-1.5">
+                        Remark
+                        <span className="text-xs font-normal text-muted-foreground">(optional)</span>
+                      </Label>
+                      <textarea
+                        value={item.remark || ""}
+                        onChange={e => updateItem(idx, "remark", e.target.value)}
+                        placeholder="Additional details or technical specifications, e.g. include operator, fuel excluded, location: Balikpapan site."
+                        rows={2}
+                        className="flex w-full rounded-xl border-2 border-border bg-white px-4 py-2.5 text-sm placeholder:text-muted-foreground focus:outline-none focus:border-primary transition-colors resize-none"
+                      />
+                    </div>
                     <div>
                       <Label>Qty</Label>
                       <Input type="number" min="0" step="0.01" value={item.qty} onChange={e => updateItem(idx, "qty", e.target.value)} />
