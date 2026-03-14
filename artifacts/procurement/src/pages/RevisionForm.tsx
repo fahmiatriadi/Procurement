@@ -347,7 +347,7 @@ export default function RevisionForm() {
               <Label>Vendor</Label>
               <VendorCombobox
                 initialVendor={initialVendor}
-                onSelect={v => { setHeaderField("vendorId", v?.id ?? null); }}
+                onChange={(vendorId) => { setHeaderField("vendorId", vendorId); }}
                 disabled={!!isReadOnly}
               />
             </div>
