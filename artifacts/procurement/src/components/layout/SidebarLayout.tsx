@@ -52,6 +52,7 @@ export function SidebarLayout({ children }: { children: ReactNode }) {
   const settingsItems = [
     { name: "Company Profile", href: "/settings/profile", icon: Building2, visible: !isGA },
     { name: "Letterheads", href: "/settings/letterheads", icon: FileText, visible: !isGA },
+    { name: "Document Templates", href: "/settings/templates", icon: FileText, visible: !isGA },
   ];
 
   const isActive = (href: string) =>

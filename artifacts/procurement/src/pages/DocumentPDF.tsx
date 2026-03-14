@@ -21,6 +21,42 @@ const PDF_BLOCKED_REASON: Record<string, string> = {
   cancelled: "PDF cannot be generated for Cancelled documents.",
 };
 
+const SYSTEM_DEFAULT_TERMS = `1. Acceptance of Purchase Order / Work Order
+By signing this Purchase Order / Work Order or commencing performance of the services or delivery of goods, the Vendor agrees to all terms and conditions stated in this document.
+
+2. Scope of Work / Supply
+The Vendor shall supply goods or perform services strictly in accordance with the specifications, quantities, scope, and descriptions stated in this Purchase Order / Work Order. Any deviation must receive prior written approval from the Company.
+
+3. Price and Payment Terms
+The price stated in this Purchase Order / Work Order shall be final unless otherwise agreed in writing. Payment will be made according to the payment terms stated in this document after satisfactory completion of goods/services and receipt of a valid invoice where applicable.
+
+4. Down Payment
+Any down payment made by the Company shall not release the Vendor from its obligation to complete the work or supply goods in accordance with this Purchase Order / Work Order.
+
+5. Taxes
+All applicable taxes shall be handled in accordance with the prevailing tax regulations of the Republic of Indonesia. The Company reserves the right to withhold applicable taxes including PPh in accordance with Indonesian tax law.
+
+6. Delivery and Completion
+The Vendor shall deliver goods or complete services within the agreed timeline stated in this document.
+
+7. Inspection and Acceptance
+The Company reserves the right to inspect the goods or services and reject any items not meeting the required specifications.
+
+8. Changes or Revisions
+Any modification to this Purchase Order / Work Order must be approved through an official written revision issued by the Company.
+
+9. Liability
+The Vendor shall be responsible for any loss, damage, or liability caused by negligence or failure to perform services properly.
+
+10. Safety and Compliance
+The Vendor must comply with all applicable safety regulations and operational requirements.
+
+11. Termination
+The Company reserves the right to terminate this Purchase Order / Work Order if the Vendor fails to perform its obligations.
+
+12. Governing Law
+This document shall be governed by the laws of the Republic of Indonesia. Any dispute shall first be resolved through mutual discussion.`;
+
 function fmtIDR(val: string | number | null | undefined): string {
   const n = typeof val === "string" ? parseFloat(val) : (val ?? 0);
   if (!n && n !== 0) return "—";
@@ -32,6 +68,10 @@ function fmtIDR(val: string | number | null | undefined): string {
 function fmtDate(d: string | null | undefined) {
   if (!d) return "—";
   try { return format(new Date(d), "dd MMMM yyyy"); } catch { return d; }
+}
+
+function fmtNow() {
+  try { return format(new Date(), "dd MMM yyyy HH:mm"); } catch { return new Date().toLocaleString(); }
 }
 
 export default function DocumentPDF() {
@@ -58,7 +98,6 @@ export default function DocumentPDF() {
     ? (letterheads.find((l: any) => l.isDefault) ?? letterheads[0] ?? null)
     : null;
 
-  // Log PDF generation once data is ready and status is allowed
   useEffect(() => {
     if (doc && !loggedRef.current && PDF_ALLOWED.has(doc.status)) {
       loggedRef.current = true;
@@ -66,7 +105,7 @@ export default function DocumentPDF() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ source }),
-      }).catch(() => {/* non-fatal */});
+      }).catch(() => {});
     }
   }, [doc, id, source]);
 
@@ -98,7 +137,9 @@ export default function DocumentPDF() {
       <div className="min-h-screen flex items-center justify-center bg-gray-50 p-6">
         <div className="max-w-md w-full bg-white rounded-2xl shadow-lg p-8 text-center border border-red-100">
           <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
-            <svg className="w-8 h-8 text-red-600" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" /></svg>
+            <svg className="w-8 h-8 text-red-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" />
+            </svg>
           </div>
           <p className="text-xl font-bold text-gray-900 mb-2">PDF Not Available</p>
           <p className="text-gray-600 mb-6">{PDF_BLOCKED_REASON[doc.status] ?? "PDF generation is not allowed for this document status."}</p>
@@ -109,24 +150,26 @@ export default function DocumentPDF() {
     );
   }
 
-  const docNo = doc.documentNo + (doc.currentRevisionNo > 0 ? ` Rev ${doc.currentRevisionNo}` : "");
+  const revSuffix = doc.currentRevisionNo > 0 ? ` Rev ${doc.currentRevisionNo}` : "";
+  const docNo = doc.documentNo + revSuffix;
   const docTypeLabel = doc.documentType === "SPK" ? "SURAT PERINTAH KERJA" : "PURCHASE ORDER";
   const isDraft = doc.status === "draft";
   const isSubmitted = doc.status === "submitted";
+  const isApproved = doc.status === "approved";
   const items: any[] = doc.items ?? [];
 
-  const statusLabel = isDraft
-    ? "Status: DRAFT"
-    : isSubmitted
-    ? "Status: Submitted (Pending Approval)"
-    : null;
-
-  const logoPath = lh?.logoPath ?? profile?.logoPath ?? null;
+  const logoPath = lh?.logoPath ?? (profile as any)?.logoPath ?? null;
   const logoUrl = logoPath ? `${BASE}api/storage${logoPath}` : null;
-  const companyName = lh?.headerText ?? profile?.companyName ?? "";
-  const companyAddress = lh?.address ?? profile?.address ?? "";
-  const companyPhone = lh?.phone ?? profile?.phone ?? "";
-  const companyNpwp = lh?.npwp ?? profile?.npwp ?? "";
+  const companyName = lh?.headerText ?? (profile as any)?.companyName ?? "";
+  const companyAddress = lh?.address ?? (profile as any)?.address ?? "";
+  const companyPhone = lh?.phone ?? (profile as any)?.phone ?? "";
+  const companyNpwp = lh?.npwp ?? (profile as any)?.npwp ?? "";
+
+  const termsText: string = (profile as any)?.defaultTermsConditions?.trim()
+    ? (profile as any).defaultTermsConditions.trim()
+    : SYSTEM_DEFAULT_TERMS;
+
+  const generatedAt = fmtNow();
 
   return (
     <>
@@ -134,12 +177,12 @@ export default function DocumentPDF() {
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
         * { box-sizing: border-box; }
         body { font-family: 'Inter', sans-serif; background: #f5f5f5; margin: 0; }
-        .page { background: white; width: 210mm; min-height: 297mm; margin: 0 auto; padding: 16mm 14mm; position: relative; }
+        .page { background: white; width: 210mm; min-height: 297mm; margin: 0 auto; padding: 14mm 14mm 18mm 14mm; position: relative; }
         .watermark {
           position: fixed; top: 50%; left: 50%;
           transform: translate(-50%, -50%) rotate(-45deg);
-          font-size: 110px; font-weight: 900; letter-spacing: 4px;
-          color: rgba(180, 0, 0, 0.055); pointer-events: none;
+          font-size: 96px; font-weight: 900; letter-spacing: 6px;
+          color: rgba(180, 0, 0, 0.05); pointer-events: none;
           z-index: 1000; white-space: nowrap; user-select: none;
         }
         table { border-collapse: collapse; width: 100%; }
@@ -150,17 +193,30 @@ export default function DocumentPDF() {
         .items-table .num { text-align: right; }
         .totals-row td { padding: 3px 8px; font-size: 9pt; }
         .grand-total td { font-weight: 700; font-size: 10pt; border-top: 2px solid #1e3a5f; }
+        .terms-section { page-break-inside: auto; }
+        .terms-text { white-space: pre-wrap; font-size: 9pt; line-height: 1.6; color: #374151; }
+        .pdf-footer {
+          position: running(footer);
+          font-size: 7pt; color: #9ca3af;
+          display: flex; justify-content: space-between;
+          border-top: 1px solid #e5e7eb; padding-top: 4px;
+          width: 100%;
+        }
         .no-print { }
         @media print {
           body { background: white; }
           .no-print { display: none !important; }
-          .page { width: 100%; padding: 12mm 10mm; box-shadow: none; }
+          .page { width: 100%; padding: 10mm 10mm 14mm 10mm; box-shadow: none; margin: 0; }
           .watermark { position: fixed; }
+          .page-footer { position: fixed; bottom: 6mm; left: 10mm; right: 10mm; font-size: 7pt; color: #9ca3af; display: flex; justify-content: space-between; border-top: 1px solid #e5e7eb; padding-top: 3px; }
           @page { size: A4 portrait; margin: 8mm; }
+        }
+        @media screen {
+          .page-footer { display: none; }
         }
       `}</style>
 
-      {/* Print toolbar — hidden in print */}
+      {/* Print toolbar */}
       <div className="no-print sticky top-0 z-50 bg-white border-b border-gray-200 px-6 py-3 flex items-center justify-between shadow-sm">
         <div className="flex items-center gap-4">
           <button onClick={() => window.history.back()} className="text-sm text-gray-500 hover:text-gray-800 flex items-center gap-1">
@@ -169,24 +225,35 @@ export default function DocumentPDF() {
           <span className="text-sm font-mono text-gray-700 font-medium">{docNo}</span>
           {isDraft && <span className="px-2 py-0.5 rounded text-xs font-bold bg-red-100 text-red-700">DRAFT</span>}
           {isSubmitted && <span className="px-2 py-0.5 rounded text-xs font-bold bg-amber-100 text-amber-700">PENDING APPROVAL</span>}
-          {doc.status === "approved" && <span className="px-2 py-0.5 rounded text-xs font-bold bg-green-100 text-green-700">APPROVED</span>}
+          {isApproved && <span className="px-2 py-0.5 rounded text-xs font-bold bg-green-100 text-green-700">APPROVED</span>}
         </div>
         <button
           onClick={() => window.print()}
           className="flex items-center gap-2 px-5 py-2 bg-blue-700 hover:bg-blue-800 text-white rounded-lg text-sm font-semibold shadow-sm transition-colors"
         >
-          <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" /></svg>
+          <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+          </svg>
           Print / Save as PDF
         </button>
       </div>
 
-      {/* Watermark for Draft */}
-      {isDraft && <div className="watermark">DRAFT</div>}
+      {/* Watermark for Draft / Submitted */}
+      {(isDraft || isSubmitted) && (
+        <div className="watermark">DRAFT DOCUMENT</div>
+      )}
+
+      {/* Page footer (print only) */}
+      <div className="page-footer">
+        <span>Generated by ProcureX System | {generatedAt}</span>
+        <span>{docNo}</span>
+      </div>
 
       {/* A4 Paper */}
       <div className="page">
-        {/* ── Letterhead ─────────────────────────────────────── */}
-        <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", marginBottom: "8px", paddingBottom: "10px", borderBottom: "3px solid #1e3a5f" }}>
+
+        {/* ── Letterhead ──────────────────────────────────────── */}
+        <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", marginBottom: "6px", paddingBottom: "10px", borderBottom: "3px solid #1e3a5f" }}>
           <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
             {logoUrl && (
               <img
@@ -207,25 +274,38 @@ export default function DocumentPDF() {
               )}
             </div>
           </div>
-          <div style={{ textAlign: "right" }}>
-            <div style={{ fontSize: "14pt", fontWeight: "800", color: "#1e3a5f", letterSpacing: "1px" }}>{docTypeLabel}</div>
-            <div style={{ fontFamily: "monospace", fontSize: "9pt", color: "#374151", marginTop: "2px" }}>{docNo}</div>
-            {statusLabel && (
-              <div style={{
-                marginTop: "4px", display: "inline-block", padding: "2px 8px",
-                borderRadius: "4px", fontSize: "8pt", fontWeight: "700",
-                background: isDraft ? "#fee2e2" : "#fef3c7",
-                color: isDraft ? "#b91c1c" : "#92400e",
-              }}>
-                {statusLabel}
+          {/* Document title block (right side) */}
+          <div style={{ textAlign: "right", minWidth: "180px" }}>
+            <div style={{ fontSize: "16pt", fontWeight: "900", color: "#1e3a5f", letterSpacing: "0.5px", lineHeight: 1.1 }}>{docTypeLabel}</div>
+            <div style={{ fontFamily: "monospace", fontSize: "9pt", color: "#374151", marginTop: "3px", fontWeight: "600" }}>{docNo}</div>
+            {doc.currentRevisionNo > 0 && (
+              <div style={{ fontSize: "8pt", color: "#6b7280", marginTop: "1px" }}>Revision {doc.currentRevisionNo}</div>
+            )}
+            {isDraft && (
+              <div style={{ marginTop: "4px", display: "inline-block", padding: "2px 10px", borderRadius: "4px", fontSize: "8pt", fontWeight: "700", background: "#fee2e2", color: "#b91c1c" }}>
+                DRAFT
+              </div>
+            )}
+            {isSubmitted && (
+              <div style={{ marginTop: "4px", display: "inline-block", padding: "2px 10px", borderRadius: "4px", fontSize: "8pt", fontWeight: "700", background: "#fef3c7", color: "#92400e" }}>
+                PENDING APPROVAL
+              </div>
+            )}
+            {isApproved && (
+              <div style={{ marginTop: "4px", display: "inline-block", padding: "2px 10px", borderRadius: "4px", fontSize: "8pt", fontWeight: "700", background: "#dcfce7", color: "#166534" }}>
+                APPROVED
               </div>
             )}
           </div>
         </div>
 
+        {/* ── Legal binding statement ──────────────────────────── */}
+        <div style={{ margin: "8px 0", padding: "6px 10px", background: "#f8fafc", border: "1px solid #cbd5e1", borderRadius: "4px", fontSize: "8pt", color: "#475569", fontStyle: "italic" }}>
+          This {docTypeLabel} constitutes a binding agreement between the Company and the Vendor upon acceptance and/or commencement of work.
+        </div>
+
         {/* ── Document Info ───────────────────────────────────── */}
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "16px", margin: "12px 0" }}>
-          {/* Vendor */}
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px", margin: "10px 0" }}>
           <div style={{ background: "#f8fafc", borderRadius: "6px", padding: "10px 12px", border: "1px solid #e2e8f0" }}>
             <div style={{ fontSize: "7.5pt", fontWeight: "700", color: "#64748b", textTransform: "uppercase", letterSpacing: "0.5px", marginBottom: "6px" }}>Vendor</div>
             {doc.vendor ? (
@@ -238,7 +318,6 @@ export default function DocumentPDF() {
               <div style={{ fontSize: "9pt", color: "#9ca3af", fontStyle: "italic" }}>No vendor specified</div>
             )}
           </div>
-          {/* Document meta */}
           <div style={{ background: "#f8fafc", borderRadius: "6px", padding: "10px 12px", border: "1px solid #e2e8f0" }}>
             <div style={{ fontSize: "7.5pt", fontWeight: "700", color: "#64748b", textTransform: "uppercase", letterSpacing: "0.5px", marginBottom: "6px" }}>Document Details</div>
             <table style={{ width: "100%" }}>
@@ -335,14 +414,14 @@ export default function DocumentPDF() {
 
         {/* ── Notes ───────────────────────────────────────────── */}
         {doc.notes && (
-          <div style={{ marginTop: "14px", padding: "8px 12px", background: "#fafafa", border: "1px solid #e5e7eb", borderRadius: "4px" }}>
+          <div style={{ marginTop: "12px", padding: "8px 12px", background: "#fafafa", border: "1px solid #e5e7eb", borderRadius: "4px" }}>
             <div style={{ fontSize: "7.5pt", fontWeight: "700", color: "#64748b", textTransform: "uppercase", marginBottom: "4px" }}>Notes</div>
             <div style={{ fontSize: "8.5pt", color: "#374151", lineHeight: 1.5 }}>{doc.notes}</div>
           </div>
         )}
 
-        {/* ── Signatures ──────────────────────────────────────── */}
-        <div style={{ marginTop: "24px", display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "16px" }}>
+        {/* ── Internal Signatures ─────────────────────────────── */}
+        <div style={{ marginTop: "20px", display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "14px" }}>
           {["Prepared by", "Verified by", "Approved by"].map(label => (
             <div key={label} style={{ border: "1px solid #d1d5db", borderRadius: "4px", padding: "8px 12px" }}>
               <div style={{ fontSize: "7.5pt", color: "#64748b", marginBottom: "32px" }}>{label}</div>
@@ -351,11 +430,46 @@ export default function DocumentPDF() {
           ))}
         </div>
 
-        {/* ── Footer ──────────────────────────────────────────── */}
-        <div style={{ marginTop: "16px", paddingTop: "8px", borderTop: "1px solid #e5e7eb", display: "flex", justifyContent: "space-between", fontSize: "7pt", color: "#9ca3af" }}>
-          <span>Generated {format(new Date(), "dd MMM yyyy HH:mm")}</span>
+        {/* ── Vendor Acceptance ───────────────────────────────── */}
+        <div style={{ marginTop: "18px", border: "1px solid #1e3a5f", borderRadius: "6px", padding: "12px 14px" }}>
+          <div style={{ fontSize: "9pt", fontWeight: "700", color: "#1e3a5f", textTransform: "uppercase", letterSpacing: "0.5px", marginBottom: "6px", borderBottom: "1px solid #e2e8f0", paddingBottom: "6px" }}>
+            Vendor Acceptance
+          </div>
+          <div style={{ fontSize: "8pt", color: "#6b7280", fontStyle: "italic", marginBottom: "12px" }}>
+            By signing this document or commencing work, the Vendor agrees to the Terms and Conditions stated in this document.
+          </div>
+          <table style={{ width: "100%", borderCollapse: "separate", borderSpacing: "0" }}>
+            <tbody>
+              {[
+                ["Vendor Company", ""],
+                ["Vendor Representative Name", ""],
+                ["Position", ""],
+                ["Signature", ""],
+                ["Date", ""],
+              ].map(([label]) => (
+                <tr key={label}>
+                  <td style={{ fontSize: "8.5pt", color: "#374151", paddingBottom: "10px", width: "220px", verticalAlign: "bottom" }}>{label}</td>
+                  <td style={{ fontSize: "8.5pt", color: "#374151", paddingBottom: "10px", width: "16px", verticalAlign: "bottom" }}>:</td>
+                  <td style={{ borderBottom: "1px solid #9ca3af", paddingBottom: "0", verticalAlign: "bottom", minWidth: "200px" }}>&nbsp;</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        {/* ── Terms & Conditions ──────────────────────────────── */}
+        <div className="terms-section" style={{ marginTop: "20px", borderTop: "2px solid #1e3a5f", paddingTop: "12px" }}>
+          <div style={{ fontSize: "10pt", fontWeight: "700", color: "#1e3a5f", textTransform: "uppercase", letterSpacing: "0.5px", marginBottom: "8px" }}>
+            TERMS AND CONDITIONS
+          </div>
+          <div className="terms-text">{termsText}</div>
+        </div>
+
+        {/* ── Screen footer (non-print) ───────────────────────── */}
+        <div className="no-print" style={{ marginTop: "20px", paddingTop: "8px", borderTop: "1px solid #e5e7eb", display: "flex", justifyContent: "space-between", fontSize: "7pt", color: "#9ca3af" }}>
+          <span>Generated by ProcureX System | {generatedAt}</span>
           <span>{docNo}</span>
-          {isDraft && <span style={{ color: "#ef4444", fontWeight: "700" }}>DRAFT — NOT FOR OFFICIAL USE</span>}
+          {(isDraft || isSubmitted) && <span style={{ color: "#ef4444", fontWeight: "700" }}>DRAFT — NOT FOR OFFICIAL USE</span>}
         </div>
       </div>
 

@@ -29,6 +29,7 @@ function formatProfile(p: any) {
     website: p.website ?? null,
     npwp: p.npwp ?? null,
     npwpAddress: p.npwpAddress ?? null,
+    defaultTermsConditions: p.defaultTermsConditions ?? null,
     createdAt: p.createdAt instanceof Date ? p.createdAt.toISOString() : p.createdAt,
     updatedAt: p.updatedAt instanceof Date ? p.updatedAt.toISOString() : p.updatedAt,
   };

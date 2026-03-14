@@ -506,6 +506,7 @@ export const UpsertTenantProfileBody = zod.object({
   website: zod.string().nullish(),
   npwp: zod.string().nullish(),
   npwpAddress: zod.string().nullish(),
+  defaultTermsConditions: zod.string().nullish(),
 });
 
 export const UpsertTenantProfileResponse = zod.object({
@@ -524,6 +525,7 @@ export const UpsertTenantProfileResponse = zod.object({
   website: zod.string().nullish(),
   npwp: zod.string().nullish(),
   npwpAddress: zod.string().nullish(),
+  defaultTermsConditions: zod.string().nullish(),
   createdAt: zod.date().optional(),
   updatedAt: zod.date().optional(),
 });

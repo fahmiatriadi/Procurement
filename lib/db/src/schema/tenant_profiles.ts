@@ -22,6 +22,7 @@ export const tenantProfilesTable = pgTable(
     website: text("website"),
     npwp: text("npwp"),
     npwpAddress: text("npwp_address"),
+    defaultTermsConditions: text("default_terms_conditions"),
     createdAt: timestamp("created_at").notNull().defaultNow(),
     updatedAt: timestamp("updated_at").notNull().defaultNow(),
   },

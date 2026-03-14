@@ -161,6 +161,7 @@ export interface TenantProfile {
   website?: string | null;
   npwp?: string | null;
   npwpAddress?: string | null;
+  defaultTermsConditions?: string | null;
   createdAt?: string;
   updatedAt?: string;
 }
@@ -180,6 +181,7 @@ export interface UpsertTenantProfile {
   website?: string | null;
   npwp?: string | null;
   npwpAddress?: string | null;
+  defaultTermsConditions?: string | null;
 }
 
 export interface Letterhead {

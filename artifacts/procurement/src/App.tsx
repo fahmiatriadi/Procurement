@@ -18,6 +18,7 @@ import DocumentForm from "@/pages/DocumentForm";
 import DocumentDetail from "@/pages/DocumentDetail";
 import RevisionForm from "@/pages/RevisionForm";
 import DocumentPDF from "@/pages/DocumentPDF";
+import DocumentTemplates from "@/pages/DocumentTemplates";
 import AuditLogs from "@/pages/AuditLogs";
 
 const queryClient = new QueryClient({
@@ -97,6 +98,9 @@ function Router() {
       </Route>
       <Route path="/settings/letterheads">
         {() => <ProtectedRoute component={Letterheads} adminOrAbove />}
+      </Route>
+      <Route path="/settings/templates">
+        {() => <ProtectedRoute component={DocumentTemplates} adminOrAbove />}
       </Route>
       <Route path="/vendors">
         {() => <ProtectedRoute component={Vendors} />}
