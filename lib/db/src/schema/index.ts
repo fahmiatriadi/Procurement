@@ -11,3 +11,4 @@ export * from "./document_logs";
 export * from "./approval_logs";
 export * from "./realizations";
 export * from "./audit_logs";
+export * from "./password_reset_tokens";

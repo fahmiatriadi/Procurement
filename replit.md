@@ -36,7 +36,7 @@ artifacts-monorepo/
 ## Phase 1 — Foundation (Completed)
 
 ### Features Built
-1. **Authentication** — login/logout/session (bcrypt + express-session)
+1. **Authentication** — login/logout/session (bcrypt + express-session); forgot/reset password via SMTP email (60-min token, SHA-256 hashed, single-use)
 2. **Multi-tenant** — tenants table with code, logo, branch code, active status
 3. **User management** — users with roles, tenant isolation
 4. **Roles** — Superadmin, Admin, GA (slug-based)

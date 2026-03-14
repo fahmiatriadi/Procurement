@@ -34,8 +34,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   });
 
+  const PUBLIC_PATHS = ["/login", "/forgot-password", "/reset-password"];
   useEffect(() => {
-    if (error && location !== "/login") {
+    if (error && !PUBLIC_PATHS.includes(location)) {
       setLocation("/login");
     }
   }, [error, location, setLocation]);

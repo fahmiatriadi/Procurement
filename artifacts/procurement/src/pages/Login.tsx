@@ -85,7 +85,7 @@ export default function Login() {
               <div>
                 <div className="flex justify-between items-center mb-1.5">
                   <Label htmlFor="password" className="mb-0">Password</Label>
-                  <a href="#" className="text-sm font-medium text-accent hover:underline">Forgot password?</a>
+                  <a href={`${import.meta.env.BASE_URL}forgot-password`} className="text-sm font-medium text-accent hover:underline">Forgot password?</a>
                 </div>
                 <Input 
                   id="password" 
@@ -116,15 +116,6 @@ export default function Login() {
               </Button>
             </form>
 
-            <div className="mt-8 pt-6 border-t border-border">
-              <p className="text-xs font-semibold text-muted-foreground mb-3 uppercase tracking-wider">Demo Credentials</p>
-              <div className="space-y-2 text-sm text-muted-foreground bg-secondary/50 p-4 rounded-xl">
-                <div className="flex justify-between"><span className="font-medium text-foreground">Superadmin:</span> <span>superadmin@system.com</span></div>
-                <div className="flex justify-between"><span className="font-medium text-foreground">Admin:</span> <span>admin@gsmtenant.com</span></div>
-                <div className="flex justify-between"><span className="font-medium text-foreground">GA:</span> <span>ga@gsmtenant.com</span></div>
-                <div className="pt-2 mt-2 border-t border-border/50 text-center font-medium">Password: password123</div>
-              </div>
-            </div>
           </Card>
         </div>
       </div>

@@ -1,0 +1,91 @@
+Please implement Phase A of the authentication cleanup and recovery flow.
+
+We need 2 improvements only for this phase:
+
+--------------------------------------------------
+1. REMOVE DEMO CREDENTIALS FROM LOGIN PAGE
+--------------------------------------------------
+
+Requirements:
+- remove the entire "Demo Credentials" section from the login page
+- do not only hide it with CSS; remove it from the actual rendered production UI
+- keep the login page clean and professional
+
+--------------------------------------------------
+2. FIX FORGOT PASSWORD FLOW
+--------------------------------------------------
+
+The forgot password feature must work end-to-end.
+
+Required flow:
+1. user clicks "Forgot password?"
+2. user enters work email
+3. system submits password reset request
+4. system sends password reset email with secure tokenized reset link
+5. user opens reset link
+6. user sets a new password
+7. token expires after a reasonable time and becomes invalid after use
+
+Security and UX requirements:
+- do not reveal too explicitly whether the email exists
+- preferred response message:
+  "If the email is registered, a reset link has been sent."
+- include success and error states in the UI
+- token must be securely generated and validated
+- token must expire
+- used token must not be reusable
+
+Required implementation:
+- forgot password request page/modal
+- reset password page
+- backend token generation
+- backend token validation
+- email sending integration
+- proper error handling
+- clear loading states
+
+--------------------------------------------------
+3. EMAIL DELIVERY CONFIGURATION
+--------------------------------------------------
+
+Prepare SMTP-based email sending using environment variables.
+
+Add configuration support for:
+- SMTP_HOST
+- SMTP_PORT
+- SMTP_USER
+- SMTP_PASS
+- SMTP_FROM_EMAIL
+- SMTP_FROM_NAME
+- SMTP_SECURE or equivalent TLS/SSL setting
+
+Use these for forgot password emails.
+
+If environment variables are missing:
+- fail gracefully
+- show a useful server-side error in logs
+- do not crash the app
+
+--------------------------------------------------
+4. EMAIL TEMPLATE
+--------------------------------------------------
+
+Create a professional password reset email template.
+
+Email should include:
+- app/system name
+- short explanation
+- secure reset button/link
+- notice if the user did not request this action
+- expiration reminder if available
+
+--------------------------------------------------
+5. REPORT BACK
+--------------------------------------------------
+
+After implementation, explain:
+1. what was removed from the login page
+2. how forgot password now works
+3. what routes/pages/components were added or changed
+4. what environment variables are required
+5. how to test the reset password flow
