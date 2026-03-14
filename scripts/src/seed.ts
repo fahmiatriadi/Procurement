@@ -24,7 +24,7 @@ async function seed() {
   const existingTenant = await db
     .select()
     .from(tenantsTable)
-    .where(eq(tenantsTable.code, "GSM"))
+    .where(eq(tenantsTable.code, "GESM"))
     .limit(1);
 
   let tenantId: number;
@@ -32,11 +32,11 @@ async function seed() {
     const [tenant] = await db
       .insert(tenantsTable)
       .values({
-        name: "PT Grosir Sumber Makmur",
-        code: "GSM",
-        email: "admin@gsmtenant.com",
+        name: "PT Gemilang Sukses Mandiri",
+        code: "GESM",
+        email: "info@gesm.co.id",
         phone: "+62-21-1234567",
-        address: "Jl. Sudirman No. 1, Jakarta Pusat 10220",
+        address: "Jl. Contoh No. 1, Jakarta Pusat 10220",
         defaultBranchCode: "JKT",
         isActive: true,
       })
@@ -45,7 +45,7 @@ async function seed() {
     console.log(`Created tenant: ${tenant.name} (id=${tenant.id})`);
   } else {
     tenantId = existingTenant[0].id;
-    console.log(`Tenant exists: GSM (id=${tenantId})`);
+    console.log(`Tenant exists: GESM (id=${tenantId})`);
   }
 
   const allRoles = await db.select().from(rolesTable);
@@ -91,7 +91,12 @@ async function seed() {
       });
       console.log(`Created user: ${u.email}`);
     } else {
-      console.log(`User exists: ${u.email}`);
+      if (u.tenantId && !existing[0].tenantId) {
+        await db.update(usersTable).set({ tenantId: u.tenantId }).where(eq(usersTable.email, u.email));
+        console.log(`Updated tenant for user: ${u.email}`);
+      } else {
+        console.log(`User exists: ${u.email}`);
+      }
     }
   }
 

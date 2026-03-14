@@ -17,6 +17,10 @@ tags:
     description: User management
   - name: roles
     description: Role management
+  - name: storage
+    description: Object storage upload and serving endpoints
+  - name: settings
+    description: Tenant settings – company profile and letterheads
 
 paths:
   /healthz:
@@ -337,6 +341,191 @@ paths:
               schema:
                 $ref: "#/components/schemas/DashboardStats"
 
+  /storage/uploads/request-url:
+    post:
+      tags: [storage]
+      operationId: requestUploadUrl
+      summary: Request a presigned URL for file upload
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UploadUrlRequest"
+      responses:
+        "200":
+          description: Presigned upload URL generated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UploadUrlResponse"
+
+  /storage/objects/{objectPath}:
+    get:
+      tags: [storage]
+      operationId: getStorageObject
+      summary: Serve an uploaded object
+      parameters:
+        - name: objectPath
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Object content
+          content:
+            "*/*":
+              schema:
+                type: string
+                format: binary
+
+  /settings/profile:
+    get:
+      operationId: getTenantProfile
+      tags: [settings]
+      summary: Get current tenant profile
+      responses:
+        "200":
+          description: Tenant profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TenantProfile"
+        "404":
+          description: No profile exists yet
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    put:
+      operationId: upsertTenantProfile
+      tags: [settings]
+      summary: Create or update tenant profile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpsertTenantProfile"
+      responses:
+        "200":
+          description: Tenant profile saved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TenantProfile"
+
+  /settings/letterheads:
+    get:
+      operationId: listLetterheads
+      tags: [settings]
+      summary: List all letterheads for current tenant
+      responses:
+        "200":
+          description: List of letterheads
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Letterhead"
+    post:
+      operationId: createLetterhead
+      tags: [settings]
+      summary: Create a new letterhead
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateLetterhead"
+      responses:
+        "201":
+          description: Letterhead created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Letterhead"
+
+  /settings/letterheads/{id}:
+    get:
+      operationId: getLetterhead
+      tags: [settings]
+      summary: Get a single letterhead
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Letterhead
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Letterhead"
+    put:
+      operationId: updateLetterhead
+      tags: [settings]
+      summary: Update a letterhead
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateLetterhead"
+      responses:
+        "200":
+          description: Letterhead updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Letterhead"
+    delete:
+      operationId: deleteLetterhead
+      tags: [settings]
+      summary: Delete a letterhead
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Letterhead deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+
+  /settings/letterheads/{id}/set-default:
+    put:
+      operationId: setDefaultLetterhead
+      tags: [settings]
+      summary: Set a letterhead as default
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Default letterhead updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Letterhead"
+
 components:
   schemas:
     HealthStatus:
@@ -610,3 +799,216 @@ components:
         totalGA:
           type: integer
       required: [totalTenants, activeTenants, totalUsers, activeUsers, totalAdmins, totalGA]
+
+    UploadUrlRequest:
+      type: object
+      required: [name, size, contentType]
+      properties:
+        name:
+          type: string
+          minLength: 1
+        size:
+          type: integer
+          minimum: 1
+        contentType:
+          type: string
+          minLength: 1
+
+    UploadUrlResponse:
+      type: object
+      required: [uploadURL, objectPath]
+      properties:
+        uploadURL:
+          type: string
+          format: uri
+        objectPath:
+          type: string
+
+    TenantProfile:
+      type: object
+      required: [id, tenantId, companyName]
+      properties:
+        id:
+          type: integer
+        tenantId:
+          type: integer
+        companyName:
+          type: string
+        legalCompanyName:
+          type: string
+          nullable: true
+        logoPath:
+          type: string
+          nullable: true
+        address:
+          type: string
+          nullable: true
+        city:
+          type: string
+          nullable: true
+        province:
+          type: string
+          nullable: true
+        country:
+          type: string
+          nullable: true
+        postalCode:
+          type: string
+          nullable: true
+        phone:
+          type: string
+          nullable: true
+        email:
+          type: string
+          nullable: true
+        website:
+          type: string
+          nullable: true
+        npwp:
+          type: string
+          nullable: true
+        npwpAddress:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    UpsertTenantProfile:
+      type: object
+      required: [companyName]
+      properties:
+        companyName:
+          type: string
+          minLength: 1
+        legalCompanyName:
+          type: string
+          nullable: true
+        logoPath:
+          type: string
+          nullable: true
+        address:
+          type: string
+          nullable: true
+        city:
+          type: string
+          nullable: true
+        province:
+          type: string
+          nullable: true
+        country:
+          type: string
+          nullable: true
+        postalCode:
+          type: string
+          nullable: true
+        phone:
+          type: string
+          nullable: true
+        email:
+          type: string
+          nullable: true
+        website:
+          type: string
+          nullable: true
+        npwp:
+          type: string
+          nullable: true
+        npwpAddress:
+          type: string
+          nullable: true
+
+    Letterhead:
+      type: object
+      required: [id, tenantId, name, isDefault]
+      properties:
+        id:
+          type: integer
+        tenantId:
+          type: integer
+        name:
+          type: string
+        logoPath:
+          type: string
+          nullable: true
+        headerText:
+          type: string
+          nullable: true
+        address:
+          type: string
+          nullable: true
+        phone:
+          type: string
+          nullable: true
+        email:
+          type: string
+          nullable: true
+        npwp:
+          type: string
+          nullable: true
+        isDefault:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    CreateLetterhead:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          minLength: 1
+        logoPath:
+          type: string
+          nullable: true
+        headerText:
+          type: string
+          nullable: true
+        address:
+          type: string
+          nullable: true
+        phone:
+          type: string
+          nullable: true
+        email:
+          type: string
+          nullable: true
+        npwp:
+          type: string
+          nullable: true
+        isDefault:
+          type: boolean
+
+    UpdateLetterhead:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+        logoPath:
+          type: string
+          nullable: true
+        headerText:
+          type: string
+          nullable: true
+        address:
+          type: string
+          nullable: true
+        phone:
+          type: string
+          nullable: true
+        email:
+          type: string
+          nullable: true
+        npwp:
+          type: string
+          nullable: true
+        isDefault:
+          type: boolean

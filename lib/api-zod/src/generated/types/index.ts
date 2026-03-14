@@ -6,11 +6,13 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from "./createLetterhead";
 export * from "./createTenantRequest";
 export * from "./createUserRequest";
 export * from "./dashboardStats";
 export * from "./errorResponse";
 export * from "./healthStatus";
+export * from "./letterhead";
 export * from "./listTenantsParams";
 export * from "./listUsersParams";
 export * from "./loginRequest";
@@ -19,8 +21,13 @@ export * from "./messageResponse";
 export * from "./role";
 export * from "./tenant";
 export * from "./tenantListResponse";
+export * from "./tenantProfile";
+export * from "./updateLetterhead";
 export * from "./updateTenantRequest";
 export * from "./updateUserRequest";
+export * from "./uploadUrlRequest";
+export * from "./uploadUrlResponse";
+export * from "./upsertTenantProfile";
 export * from "./user";
 export * from "./userListResponse";
 export * from "./userWithRole";

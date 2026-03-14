@@ -10,6 +10,8 @@ import Dashboard from "@/pages/Dashboard";
 import Tenants from "@/pages/Tenants";
 import Users from "@/pages/Users";
 import Roles from "@/pages/Roles";
+import CompanyProfile from "@/pages/CompanyProfile";
+import Letterheads from "@/pages/Letterheads";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -20,8 +22,16 @@ const queryClient = new QueryClient({
   },
 });
 
-function ProtectedRoute({ component: Component, superadminOnly = false }: { component: any, superadminOnly?: boolean }) {
-  const { user, isLoading, isSuperadmin } = useAuth();
+function ProtectedRoute({
+  component: Component,
+  superadminOnly = false,
+  adminOrAbove = false,
+}: {
+  component: any;
+  superadminOnly?: boolean;
+  adminOrAbove?: boolean;
+}) {
+  const { user, isLoading, isSuperadmin, isAdmin } = useAuth();
 
   if (isLoading) {
     return (
@@ -32,7 +42,7 @@ function ProtectedRoute({ component: Component, superadminOnly = false }: { comp
   }
 
   if (!user) {
-    return null; // The AuthProvider useEffect handles redirect to /login
+    return null;
   }
 
   if (superadminOnly && !isSuperadmin) {
@@ -40,6 +50,15 @@ function ProtectedRoute({ component: Component, superadminOnly = false }: { comp
       <div className="min-h-screen flex flex-col items-center justify-center bg-background p-4 text-center">
         <h1 className="text-4xl font-display font-bold text-primary mb-2">Access Denied</h1>
         <p className="text-muted-foreground">You do not have permission to view this page.</p>
+      </div>
+    );
+  }
+
+  if (adminOrAbove && !isSuperadmin && !isAdmin) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center bg-background p-4 text-center">
+        <h1 className="text-4xl font-display font-bold text-primary mb-2">Access Denied</h1>
+        <p className="text-muted-foreground">Admin or Superadmin access required.</p>
       </div>
     );
   }
@@ -65,6 +84,12 @@ function Router() {
       </Route>
       <Route path="/roles">
         {() => <ProtectedRoute component={Roles} />}
+      </Route>
+      <Route path="/settings/profile">
+        {() => <ProtectedRoute component={CompanyProfile} adminOrAbove />}
+      </Route>
+      <Route path="/settings/letterheads">
+        {() => <ProtectedRoute component={Letterheads} adminOrAbove />}
       </Route>
       <Route component={NotFound} />
     </Switch>

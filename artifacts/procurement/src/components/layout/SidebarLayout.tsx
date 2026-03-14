@@ -1,6 +1,7 @@
 import { ReactNode, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { useAuth } from "@/hooks/use-auth";
+import { useGetTenantProfile } from "@workspace/api-client-react";
 import { Button, Badge } from "@/components/ui";
 import { 
   LayoutDashboard, 
@@ -9,15 +10,28 @@ import {
   ShieldCheck, 
   LogOut, 
   Menu,
+  Settings,
+  FileText,
   X
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { motion, AnimatePresence } from "framer-motion";
 
+const BASE = import.meta.env.BASE_URL;
+
 export function SidebarLayout({ children }: { children: ReactNode }) {
-  const { user, logout, isSuperadmin } = useAuth();
+  const { user, logout, isSuperadmin, isGA } = useAuth();
   const [location] = useLocation();
   const [isMobileOpen, setIsMobileOpen] = useState(false);
+
+  const hasTenant = !!user?.tenantId;
+
+  const { data: profile } = useGetTenantProfile({
+    query: { enabled: hasTenant, retry: false, staleTime: 5 * 60 * 1000 },
+  });
+
+  const tenantLogoPath: string | null = (profile as any)?.logoPath ?? null;
+  const tenantLogoUrl = tenantLogoPath ? `${BASE}api/storage${tenantLogoPath}` : null;
 
   const navItems = [
     { name: "Dashboard", href: "/", icon: LayoutDashboard, visible: true },
@@ -26,48 +40,82 @@ export function SidebarLayout({ children }: { children: ReactNode }) {
     { name: "Roles", href: "/roles", icon: ShieldCheck, visible: true },
   ];
 
+  const settingsItems = [
+    { name: "Company Profile", href: "/settings/profile", icon: Building2, visible: !isGA },
+    { name: "Letterheads", href: "/settings/letterheads", icon: FileText, visible: !isGA },
+  ];
+
+  const isActive = (href: string) =>
+    location === href || (href !== "/" && location.startsWith(href));
+
+  const NavLink = ({ item }: { item: typeof navItems[0] }) => (
+    <Link
+      key={item.name}
+      href={item.href}
+      onClick={() => setIsMobileOpen(false)}
+      className={cn(
+        "flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium transition-all duration-200 group relative overflow-hidden",
+        isActive(item.href)
+          ? "text-white bg-white/10 shadow-inner"
+          : "text-blue-200 hover:text-white hover:bg-white/5"
+      )}
+    >
+      {isActive(item.href) && (
+        <motion.div
+          layoutId="sidebar-active"
+          className="absolute left-0 top-0 bottom-0 w-1 bg-accent rounded-r-full"
+        />
+      )}
+      <item.icon className={cn("h-5 w-5", isActive(item.href) ? "text-accent" : "text-blue-300 group-hover:text-blue-100")} />
+      {item.name}
+    </Link>
+  );
+
   const SidebarContent = () => (
     <div className="flex h-full flex-col">
+      {/* Logo / Brand */}
       <div className="flex items-center gap-3 px-6 py-8">
-        <img 
-          src={`${import.meta.env.BASE_URL}images/logo.png`} 
-          alt="Logo" 
-          className="h-10 w-10 rounded-xl shadow-sm object-cover bg-white"
-        />
+        {tenantLogoUrl ? (
+          <img
+            src={tenantLogoUrl}
+            alt="Company logo"
+            className="h-10 w-10 rounded-xl shadow-sm object-contain bg-white p-0.5"
+          />
+        ) : (
+          <img
+            src={`${BASE}images/logo.png`}
+            alt="Logo"
+            className="h-10 w-10 rounded-xl shadow-sm object-cover bg-white"
+          />
+        )}
         <div>
-          <h1 className="text-xl font-display font-bold text-white leading-none tracking-wide">Procure<span className="text-accent">X</span></h1>
+          <h1 className="text-xl font-display font-bold text-white leading-none tracking-wide">
+            Procure<span className="text-accent">X</span>
+          </h1>
           <p className="text-xs text-blue-200 mt-1">Control System</p>
         </div>
       </div>
 
+      {/* Main Navigation */}
       <nav className="flex-1 space-y-1.5 px-4">
-        {navItems.filter(i => i.visible).map((item) => {
-          const isActive = location === item.href || (item.href !== "/" && location.startsWith(item.href));
-          return (
-            <Link 
-              key={item.name} 
-              href={item.href}
-              onClick={() => setIsMobileOpen(false)}
-              className={cn(
-                "flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium transition-all duration-200 group relative overflow-hidden",
-                isActive 
-                  ? "text-white bg-white/10 shadow-inner" 
-                  : "text-blue-200 hover:text-white hover:bg-white/5"
-              )}
-            >
-              {isActive && (
-                <motion.div 
-                  layoutId="sidebar-active"
-                  className="absolute left-0 top-0 bottom-0 w-1 bg-accent rounded-r-full"
-                />
-              )}
-              <item.icon className={cn("h-5 w-5", isActive ? "text-accent" : "text-blue-300 group-hover:text-blue-100")} />
-              {item.name}
-            </Link>
-          );
-        })}
+        {navItems.filter(i => i.visible).map((item) => (
+          <NavLink key={item.name} item={item} />
+        ))}
+
+        {/* Settings Section */}
+        {settingsItems.some(i => i.visible) && (
+          <div className="pt-4">
+            <p className="px-4 pb-1.5 text-[10px] font-semibold uppercase tracking-widest text-blue-300/60">
+              Settings
+            </p>
+            {settingsItems.filter(i => i.visible).map((item) => (
+              <NavLink key={item.name} item={item} />
+            ))}
+          </div>
+        )}
       </nav>
 
+      {/* User Card */}
       <div className="p-4 mt-auto">
         <div className="rounded-2xl bg-white/5 border border-white/10 p-4 mb-4">
           <p className="text-sm font-semibold text-white truncate">{user?.name}</p>
@@ -83,9 +131,9 @@ export function SidebarLayout({ children }: { children: ReactNode }) {
             )}
           </div>
         </div>
-        <Button 
-          variant="ghost" 
-          className="w-full justify-start text-blue-200 hover:text-white hover:bg-white/10" 
+        <Button
+          variant="ghost"
+          className="w-full justify-start text-blue-200 hover:text-white hover:bg-white/10"
           onClick={logout}
         >
           <LogOut className="mr-3 h-5 w-5" />
@@ -106,12 +154,12 @@ export function SidebarLayout({ children }: { children: ReactNode }) {
       <AnimatePresence>
         {isMobileOpen && (
           <>
-            <motion.div 
+            <motion.div
               initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
               onClick={() => setIsMobileOpen(false)}
               className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm md:hidden"
             />
-            <motion.aside 
+            <motion.aside
               initial={{ x: "-100%" }} animate={{ x: 0 }} exit={{ x: "-100%" }}
               transition={{ type: "spring", bounce: 0, duration: 0.3 }}
               className="fixed inset-y-0 left-0 z-50 w-72 bg-primary shadow-2xl md:hidden"
@@ -127,11 +175,11 @@ export function SidebarLayout({ children }: { children: ReactNode }) {
         {/* Mobile Header */}
         <header className="md:hidden flex items-center justify-between px-4 py-4 bg-white border-b border-border shadow-sm z-30">
           <div className="flex items-center gap-2">
-            <img 
-              src={`${import.meta.env.BASE_URL}images/logo.png`} 
-              alt="Logo" 
-              className="h-8 w-8 rounded-lg object-cover"
-            />
+            {tenantLogoUrl ? (
+              <img src={tenantLogoUrl} alt="Company logo" className="h-8 w-8 rounded-lg object-contain bg-white border" />
+            ) : (
+              <img src={`${BASE}images/logo.png`} alt="Logo" className="h-8 w-8 rounded-lg object-cover" />
+            )}
             <span className="font-display font-bold text-primary">ProcureX</span>
           </div>
           <Button variant="ghost" size="icon" onClick={() => setIsMobileOpen(true)}>

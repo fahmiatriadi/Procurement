@@ -17,11 +17,13 @@ import type {
 } from "@tanstack/react-query";
 
 import type {
+  CreateLetterhead,
   CreateTenantRequest,
   CreateUserRequest,
   DashboardStats,
   ErrorResponse,
   HealthStatus,
+  Letterhead,
   ListTenantsParams,
   ListUsersParams,
   LoginRequest,
@@ -30,8 +32,13 @@ import type {
   Role,
   Tenant,
   TenantListResponse,
+  TenantProfile,
+  UpdateLetterhead,
   UpdateTenantRequest,
   UpdateUserRequest,
+  UploadUrlRequest,
+  UploadUrlResponse,
+  UpsertTenantProfile,
   UserListResponse,
   UserWithRole,
 } from "./api.schemas";
@@ -1353,3 +1360,842 @@ export function useGetDashboardStats<
 
   return { ...query, queryKey: queryOptions.queryKey };
 }
+
+/**
+ * @summary Request a presigned URL for file upload
+ */
+export const getRequestUploadUrlUrl = () => {
+  return `/api/storage/uploads/request-url`;
+};
+
+export const requestUploadUrl = async (
+  uploadUrlRequest: UploadUrlRequest,
+  options?: RequestInit,
+): Promise<UploadUrlResponse> => {
+  return customFetch<UploadUrlResponse>(getRequestUploadUrlUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(uploadUrlRequest),
+  });
+};
+
+export const getRequestUploadUrlMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof requestUploadUrl>>,
+    TError,
+    { data: BodyType<UploadUrlRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof requestUploadUrl>>,
+  TError,
+  { data: BodyType<UploadUrlRequest> },
+  TContext
+> => {
+  const mutationKey = ["requestUploadUrl"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof requestUploadUrl>>,
+    { data: BodyType<UploadUrlRequest> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return requestUploadUrl(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type RequestUploadUrlMutationResult = NonNullable<
+  Awaited<ReturnType<typeof requestUploadUrl>>
+>;
+export type RequestUploadUrlMutationBody = BodyType<UploadUrlRequest>;
+export type RequestUploadUrlMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Request a presigned URL for file upload
+ */
+export const useRequestUploadUrl = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof requestUploadUrl>>,
+    TError,
+    { data: BodyType<UploadUrlRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof requestUploadUrl>>,
+  TError,
+  { data: BodyType<UploadUrlRequest> },
+  TContext
+> => {
+  return useMutation(getRequestUploadUrlMutationOptions(options));
+};
+
+/**
+ * @summary Serve an uploaded object
+ */
+export const getGetStorageObjectUrl = (objectPath: string) => {
+  return `/api/storage/objects/${objectPath}`;
+};
+
+export const getStorageObject = async (
+  objectPath: string,
+  options?: RequestInit,
+): Promise<Blob> => {
+  return customFetch<Blob>(getGetStorageObjectUrl(objectPath), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetStorageObjectQueryKey = (objectPath: string) => {
+  return [`/api/storage/objects/${objectPath}`] as const;
+};
+
+export const getGetStorageObjectQueryOptions = <
+  TData = Awaited<ReturnType<typeof getStorageObject>>,
+  TError = ErrorType<unknown>,
+>(
+  objectPath: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getStorageObject>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetStorageObjectQueryKey(objectPath);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getStorageObject>>
+  > = ({ signal }) =>
+    getStorageObject(objectPath, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!objectPath,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getStorageObject>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetStorageObjectQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getStorageObject>>
+>;
+export type GetStorageObjectQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Serve an uploaded object
+ */
+
+export function useGetStorageObject<
+  TData = Awaited<ReturnType<typeof getStorageObject>>,
+  TError = ErrorType<unknown>,
+>(
+  objectPath: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getStorageObject>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetStorageObjectQueryOptions(objectPath, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Get current tenant profile
+ */
+export const getGetTenantProfileUrl = () => {
+  return `/api/settings/profile`;
+};
+
+export const getTenantProfile = async (
+  options?: RequestInit,
+): Promise<TenantProfile> => {
+  return customFetch<TenantProfile>(getGetTenantProfileUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetTenantProfileQueryKey = () => {
+  return [`/api/settings/profile`] as const;
+};
+
+export const getGetTenantProfileQueryOptions = <
+  TData = Awaited<ReturnType<typeof getTenantProfile>>,
+  TError = ErrorType<ErrorResponse>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getTenantProfile>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetTenantProfileQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getTenantProfile>>
+  > = ({ signal }) => getTenantProfile({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getTenantProfile>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetTenantProfileQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getTenantProfile>>
+>;
+export type GetTenantProfileQueryError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Get current tenant profile
+ */
+
+export function useGetTenantProfile<
+  TData = Awaited<ReturnType<typeof getTenantProfile>>,
+  TError = ErrorType<ErrorResponse>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getTenantProfile>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetTenantProfileQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Create or update tenant profile
+ */
+export const getUpsertTenantProfileUrl = () => {
+  return `/api/settings/profile`;
+};
+
+export const upsertTenantProfile = async (
+  upsertTenantProfile: UpsertTenantProfile,
+  options?: RequestInit,
+): Promise<TenantProfile> => {
+  return customFetch<TenantProfile>(getUpsertTenantProfileUrl(), {
+    ...options,
+    method: "PUT",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(upsertTenantProfile),
+  });
+};
+
+export const getUpsertTenantProfileMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof upsertTenantProfile>>,
+    TError,
+    { data: BodyType<UpsertTenantProfile> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof upsertTenantProfile>>,
+  TError,
+  { data: BodyType<UpsertTenantProfile> },
+  TContext
+> => {
+  const mutationKey = ["upsertTenantProfile"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof upsertTenantProfile>>,
+    { data: BodyType<UpsertTenantProfile> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return upsertTenantProfile(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UpsertTenantProfileMutationResult = NonNullable<
+  Awaited<ReturnType<typeof upsertTenantProfile>>
+>;
+export type UpsertTenantProfileMutationBody = BodyType<UpsertTenantProfile>;
+export type UpsertTenantProfileMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Create or update tenant profile
+ */
+export const useUpsertTenantProfile = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof upsertTenantProfile>>,
+    TError,
+    { data: BodyType<UpsertTenantProfile> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof upsertTenantProfile>>,
+  TError,
+  { data: BodyType<UpsertTenantProfile> },
+  TContext
+> => {
+  return useMutation(getUpsertTenantProfileMutationOptions(options));
+};
+
+/**
+ * @summary List all letterheads for current tenant
+ */
+export const getListLetterheadsUrl = () => {
+  return `/api/settings/letterheads`;
+};
+
+export const listLetterheads = async (
+  options?: RequestInit,
+): Promise<Letterhead[]> => {
+  return customFetch<Letterhead[]>(getListLetterheadsUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListLetterheadsQueryKey = () => {
+  return [`/api/settings/letterheads`] as const;
+};
+
+export const getListLetterheadsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listLetterheads>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listLetterheads>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListLetterheadsQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listLetterheads>>> = ({
+    signal,
+  }) => listLetterheads({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listLetterheads>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListLetterheadsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listLetterheads>>
+>;
+export type ListLetterheadsQueryError = ErrorType<unknown>;
+
+/**
+ * @summary List all letterheads for current tenant
+ */
+
+export function useListLetterheads<
+  TData = Awaited<ReturnType<typeof listLetterheads>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listLetterheads>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListLetterheadsQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Create a new letterhead
+ */
+export const getCreateLetterheadUrl = () => {
+  return `/api/settings/letterheads`;
+};
+
+export const createLetterhead = async (
+  createLetterhead: CreateLetterhead,
+  options?: RequestInit,
+): Promise<Letterhead> => {
+  return customFetch<Letterhead>(getCreateLetterheadUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(createLetterhead),
+  });
+};
+
+export const getCreateLetterheadMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createLetterhead>>,
+    TError,
+    { data: BodyType<CreateLetterhead> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createLetterhead>>,
+  TError,
+  { data: BodyType<CreateLetterhead> },
+  TContext
+> => {
+  const mutationKey = ["createLetterhead"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createLetterhead>>,
+    { data: BodyType<CreateLetterhead> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return createLetterhead(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateLetterheadMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createLetterhead>>
+>;
+export type CreateLetterheadMutationBody = BodyType<CreateLetterhead>;
+export type CreateLetterheadMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Create a new letterhead
+ */
+export const useCreateLetterhead = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createLetterhead>>,
+    TError,
+    { data: BodyType<CreateLetterhead> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof createLetterhead>>,
+  TError,
+  { data: BodyType<CreateLetterhead> },
+  TContext
+> => {
+  return useMutation(getCreateLetterheadMutationOptions(options));
+};
+
+/**
+ * @summary Get a single letterhead
+ */
+export const getGetLetterheadUrl = (id: number) => {
+  return `/api/settings/letterheads/${id}`;
+};
+
+export const getLetterhead = async (
+  id: number,
+  options?: RequestInit,
+): Promise<Letterhead> => {
+  return customFetch<Letterhead>(getGetLetterheadUrl(id), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetLetterheadQueryKey = (id: number) => {
+  return [`/api/settings/letterheads/${id}`] as const;
+};
+
+export const getGetLetterheadQueryOptions = <
+  TData = Awaited<ReturnType<typeof getLetterhead>>,
+  TError = ErrorType<unknown>,
+>(
+  id: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getLetterhead>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetLetterheadQueryKey(id);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getLetterhead>>> = ({
+    signal,
+  }) => getLetterhead(id, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!id,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getLetterhead>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetLetterheadQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getLetterhead>>
+>;
+export type GetLetterheadQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Get a single letterhead
+ */
+
+export function useGetLetterhead<
+  TData = Awaited<ReturnType<typeof getLetterhead>>,
+  TError = ErrorType<unknown>,
+>(
+  id: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getLetterhead>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetLetterheadQueryOptions(id, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Update a letterhead
+ */
+export const getUpdateLetterheadUrl = (id: number) => {
+  return `/api/settings/letterheads/${id}`;
+};
+
+export const updateLetterhead = async (
+  id: number,
+  updateLetterhead: UpdateLetterhead,
+  options?: RequestInit,
+): Promise<Letterhead> => {
+  return customFetch<Letterhead>(getUpdateLetterheadUrl(id), {
+    ...options,
+    method: "PUT",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(updateLetterhead),
+  });
+};
+
+export const getUpdateLetterheadMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateLetterhead>>,
+    TError,
+    { id: number; data: BodyType<UpdateLetterhead> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateLetterhead>>,
+  TError,
+  { id: number; data: BodyType<UpdateLetterhead> },
+  TContext
+> => {
+  const mutationKey = ["updateLetterhead"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateLetterhead>>,
+    { id: number; data: BodyType<UpdateLetterhead> }
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return updateLetterhead(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UpdateLetterheadMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updateLetterhead>>
+>;
+export type UpdateLetterheadMutationBody = BodyType<UpdateLetterhead>;
+export type UpdateLetterheadMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Update a letterhead
+ */
+export const useUpdateLetterhead = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateLetterhead>>,
+    TError,
+    { id: number; data: BodyType<UpdateLetterhead> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof updateLetterhead>>,
+  TError,
+  { id: number; data: BodyType<UpdateLetterhead> },
+  TContext
+> => {
+  return useMutation(getUpdateLetterheadMutationOptions(options));
+};
+
+/**
+ * @summary Delete a letterhead
+ */
+export const getDeleteLetterheadUrl = (id: number) => {
+  return `/api/settings/letterheads/${id}`;
+};
+
+export const deleteLetterhead = async (
+  id: number,
+  options?: RequestInit,
+): Promise<MessageResponse> => {
+  return customFetch<MessageResponse>(getDeleteLetterheadUrl(id), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getDeleteLetterheadMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteLetterhead>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteLetterhead>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  const mutationKey = ["deleteLetterhead"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteLetterhead>>,
+    { id: number }
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return deleteLetterhead(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeleteLetterheadMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteLetterhead>>
+>;
+
+export type DeleteLetterheadMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Delete a letterhead
+ */
+export const useDeleteLetterhead = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteLetterhead>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof deleteLetterhead>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  return useMutation(getDeleteLetterheadMutationOptions(options));
+};
+
+/**
+ * @summary Set a letterhead as default
+ */
+export const getSetDefaultLetterheadUrl = (id: number) => {
+  return `/api/settings/letterheads/${id}/set-default`;
+};
+
+export const setDefaultLetterhead = async (
+  id: number,
+  options?: RequestInit,
+): Promise<Letterhead> => {
+  return customFetch<Letterhead>(getSetDefaultLetterheadUrl(id), {
+    ...options,
+    method: "PUT",
+  });
+};
+
+export const getSetDefaultLetterheadMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof setDefaultLetterhead>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof setDefaultLetterhead>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  const mutationKey = ["setDefaultLetterhead"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof setDefaultLetterhead>>,
+    { id: number }
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return setDefaultLetterhead(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type SetDefaultLetterheadMutationResult = NonNullable<
+  Awaited<ReturnType<typeof setDefaultLetterhead>>
+>;
+
+export type SetDefaultLetterheadMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Set a letterhead as default
+ */
+export const useSetDefaultLetterhead = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof setDefaultLetterhead>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof setDefaultLetterhead>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  return useMutation(getSetDefaultLetterheadMutationOptions(options));
+};

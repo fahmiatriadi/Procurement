@@ -73,6 +73,48 @@ artifacts-monorepo/
 - `GET /api/roles` — List all roles
 - `GET /api/dashboard/stats` — Dashboard statistics
 
+## Phase 1.5 — Tenant Identity (Completed)
+
+### Features Built
+1. **Company Profile** — full profile per tenant (company name, legal name, logo, address, city, province, country, postal code, phone, email, website, NPWP, NPWP address)
+2. **Logo Upload** — presigned URL flow to GCS-backed object storage; logo served at `/api/storage/objects/...`; logo shown in sidebar header if available
+3. **Letterheads** — per-tenant letterheads (name, logo, header text, address, phone, email, NPWP, isDefault); only one default allowed
+4. **Settings section** in sidebar (visible to Admin + Superadmin); GA cannot access Settings
+
+### Database Tables Added
+- `tenant_profiles` — one-to-one with tenants (unique constraint on tenant_id)
+- `letterheads` — many-to-one with tenants; business logic enforces single default
+
+### Object Storage
+- Bucket provisioned via GCS (Replit App Storage)
+- `POST /api/storage/uploads/request-url` — returns presigned PUT URL
+- `GET /api/storage/objects/:path` — streams object content
+- Logo stored as `objectPath` (e.g. `/objects/uploads/<uuid>`) in DB
+
+### New API Endpoints
+- `GET /api/settings/profile` — get tenant profile
+- `PUT /api/settings/profile` — create or update profile
+- `GET /api/settings/letterheads` — list letterheads
+- `POST /api/settings/letterheads` — create letterhead
+- `PUT /api/settings/letterheads/:id` — update letterhead
+- `DELETE /api/settings/letterheads/:id` — delete letterhead
+- `PUT /api/settings/letterheads/:id/set-default` — set as default
+
+### PDF System Integration (Future)
+To generate PDFs for SPK/PO, call:
+```typescript
+// 1. Get tenant profile (company identity)
+GET /api/settings/profile
+
+// 2. Get default letterhead (document header template)
+const defaultLH = letterheads.find(l => l.isDefault)
+
+// 3. Logo URL construction
+const logoUrl = `${API_BASE}/storage${profile.logoPath}`
+const lhLogoUrl = `${API_BASE}/storage${defaultLH.logoPath}`
+```
+Each letterhead contains all fields needed for a PDF header: headerText, address, phone, email, NPWP, and optional logo.
+
 ## Phase 2 — Procurement Features (Next)
 
 - Vendor management (per-tenant + global vendor master)

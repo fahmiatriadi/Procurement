@@ -131,6 +131,96 @@ export interface DashboardStats {
   totalGA: number;
 }
 
+export interface UploadUrlRequest {
+  /** @minLength 1 */
+  name: string;
+  /** @minimum 1 */
+  size: number;
+  /** @minLength 1 */
+  contentType: string;
+}
+
+export interface UploadUrlResponse {
+  uploadURL: string;
+  objectPath: string;
+}
+
+export interface TenantProfile {
+  id: number;
+  tenantId: number;
+  companyName: string;
+  legalCompanyName?: string | null;
+  logoPath?: string | null;
+  address?: string | null;
+  city?: string | null;
+  province?: string | null;
+  country?: string | null;
+  postalCode?: string | null;
+  phone?: string | null;
+  email?: string | null;
+  website?: string | null;
+  npwp?: string | null;
+  npwpAddress?: string | null;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface UpsertTenantProfile {
+  /** @minLength 1 */
+  companyName: string;
+  legalCompanyName?: string | null;
+  logoPath?: string | null;
+  address?: string | null;
+  city?: string | null;
+  province?: string | null;
+  country?: string | null;
+  postalCode?: string | null;
+  phone?: string | null;
+  email?: string | null;
+  website?: string | null;
+  npwp?: string | null;
+  npwpAddress?: string | null;
+}
+
+export interface Letterhead {
+  id: number;
+  tenantId: number;
+  name: string;
+  logoPath?: string | null;
+  headerText?: string | null;
+  address?: string | null;
+  phone?: string | null;
+  email?: string | null;
+  npwp?: string | null;
+  isDefault: boolean;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface CreateLetterhead {
+  /** @minLength 1 */
+  name: string;
+  logoPath?: string | null;
+  headerText?: string | null;
+  address?: string | null;
+  phone?: string | null;
+  email?: string | null;
+  npwp?: string | null;
+  isDefault?: boolean;
+}
+
+export interface UpdateLetterhead {
+  /** @minLength 1 */
+  name?: string;
+  logoPath?: string | null;
+  headerText?: string | null;
+  address?: string | null;
+  phone?: string | null;
+  email?: string | null;
+  npwp?: string | null;
+  isDefault?: boolean;
+}
+
 export type ListTenantsParams = {
   page?: number;
   limit?: number;

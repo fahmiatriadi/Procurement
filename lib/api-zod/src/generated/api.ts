@@ -442,3 +442,210 @@ export const GetDashboardStatsResponse = zod.object({
   totalAdmins: zod.number(),
   totalGA: zod.number(),
 });
+
+/**
+ * @summary Request a presigned URL for file upload
+ */
+
+export const RequestUploadUrlBody = zod.object({
+  name: zod.string().min(1),
+  size: zod.number().min(1),
+  contentType: zod.string().min(1),
+});
+
+export const RequestUploadUrlResponse = zod.object({
+  uploadURL: zod.string().url(),
+  objectPath: zod.string(),
+});
+
+/**
+ * @summary Serve an uploaded object
+ */
+export const GetStorageObjectParams = zod.object({
+  objectPath: zod.coerce.string(),
+});
+
+/**
+ * @summary Get current tenant profile
+ */
+export const GetTenantProfileResponse = zod.object({
+  id: zod.number(),
+  tenantId: zod.number(),
+  companyName: zod.string(),
+  legalCompanyName: zod.string().nullish(),
+  logoPath: zod.string().nullish(),
+  address: zod.string().nullish(),
+  city: zod.string().nullish(),
+  province: zod.string().nullish(),
+  country: zod.string().nullish(),
+  postalCode: zod.string().nullish(),
+  phone: zod.string().nullish(),
+  email: zod.string().nullish(),
+  website: zod.string().nullish(),
+  npwp: zod.string().nullish(),
+  npwpAddress: zod.string().nullish(),
+  createdAt: zod.date().optional(),
+  updatedAt: zod.date().optional(),
+});
+
+/**
+ * @summary Create or update tenant profile
+ */
+
+export const UpsertTenantProfileBody = zod.object({
+  companyName: zod.string().min(1),
+  legalCompanyName: zod.string().nullish(),
+  logoPath: zod.string().nullish(),
+  address: zod.string().nullish(),
+  city: zod.string().nullish(),
+  province: zod.string().nullish(),
+  country: zod.string().nullish(),
+  postalCode: zod.string().nullish(),
+  phone: zod.string().nullish(),
+  email: zod.string().nullish(),
+  website: zod.string().nullish(),
+  npwp: zod.string().nullish(),
+  npwpAddress: zod.string().nullish(),
+});
+
+export const UpsertTenantProfileResponse = zod.object({
+  id: zod.number(),
+  tenantId: zod.number(),
+  companyName: zod.string(),
+  legalCompanyName: zod.string().nullish(),
+  logoPath: zod.string().nullish(),
+  address: zod.string().nullish(),
+  city: zod.string().nullish(),
+  province: zod.string().nullish(),
+  country: zod.string().nullish(),
+  postalCode: zod.string().nullish(),
+  phone: zod.string().nullish(),
+  email: zod.string().nullish(),
+  website: zod.string().nullish(),
+  npwp: zod.string().nullish(),
+  npwpAddress: zod.string().nullish(),
+  createdAt: zod.date().optional(),
+  updatedAt: zod.date().optional(),
+});
+
+/**
+ * @summary List all letterheads for current tenant
+ */
+export const ListLetterheadsResponseItem = zod.object({
+  id: zod.number(),
+  tenantId: zod.number(),
+  name: zod.string(),
+  logoPath: zod.string().nullish(),
+  headerText: zod.string().nullish(),
+  address: zod.string().nullish(),
+  phone: zod.string().nullish(),
+  email: zod.string().nullish(),
+  npwp: zod.string().nullish(),
+  isDefault: zod.boolean(),
+  createdAt: zod.date().optional(),
+  updatedAt: zod.date().optional(),
+});
+export const ListLetterheadsResponse = zod.array(ListLetterheadsResponseItem);
+
+/**
+ * @summary Create a new letterhead
+ */
+
+export const CreateLetterheadBody = zod.object({
+  name: zod.string().min(1),
+  logoPath: zod.string().nullish(),
+  headerText: zod.string().nullish(),
+  address: zod.string().nullish(),
+  phone: zod.string().nullish(),
+  email: zod.string().nullish(),
+  npwp: zod.string().nullish(),
+  isDefault: zod.boolean().optional(),
+});
+
+/**
+ * @summary Get a single letterhead
+ */
+export const GetLetterheadParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const GetLetterheadResponse = zod.object({
+  id: zod.number(),
+  tenantId: zod.number(),
+  name: zod.string(),
+  logoPath: zod.string().nullish(),
+  headerText: zod.string().nullish(),
+  address: zod.string().nullish(),
+  phone: zod.string().nullish(),
+  email: zod.string().nullish(),
+  npwp: zod.string().nullish(),
+  isDefault: zod.boolean(),
+  createdAt: zod.date().optional(),
+  updatedAt: zod.date().optional(),
+});
+
+/**
+ * @summary Update a letterhead
+ */
+export const UpdateLetterheadParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const UpdateLetterheadBody = zod.object({
+  name: zod.string().min(1).optional(),
+  logoPath: zod.string().nullish(),
+  headerText: zod.string().nullish(),
+  address: zod.string().nullish(),
+  phone: zod.string().nullish(),
+  email: zod.string().nullish(),
+  npwp: zod.string().nullish(),
+  isDefault: zod.boolean().optional(),
+});
+
+export const UpdateLetterheadResponse = zod.object({
+  id: zod.number(),
+  tenantId: zod.number(),
+  name: zod.string(),
+  logoPath: zod.string().nullish(),
+  headerText: zod.string().nullish(),
+  address: zod.string().nullish(),
+  phone: zod.string().nullish(),
+  email: zod.string().nullish(),
+  npwp: zod.string().nullish(),
+  isDefault: zod.boolean(),
+  createdAt: zod.date().optional(),
+  updatedAt: zod.date().optional(),
+});
+
+/**
+ * @summary Delete a letterhead
+ */
+export const DeleteLetterheadParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const DeleteLetterheadResponse = zod.object({
+  message: zod.string(),
+});
+
+/**
+ * @summary Set a letterhead as default
+ */
+export const SetDefaultLetterheadParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const SetDefaultLetterheadResponse = zod.object({
+  id: zod.number(),
+  tenantId: zod.number(),
+  name: zod.string(),
+  logoPath: zod.string().nullish(),
+  headerText: zod.string().nullish(),
+  address: zod.string().nullish(),
+  phone: zod.string().nullish(),
+  email: zod.string().nullish(),
+  npwp: zod.string().nullish(),
+  isDefault: zod.boolean(),
+  createdAt: zod.date().optional(),
+  updatedAt: zod.date().optional(),
+});
