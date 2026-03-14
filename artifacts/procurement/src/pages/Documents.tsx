@@ -4,6 +4,7 @@ import { customFetch } from "@workspace/api-client-react";
 import { SidebarLayout } from "@/components/layout/SidebarLayout";
 import { Button, Input, Card, Label, Textarea } from "@/components/ui";
 import { Plus, Search, FileText, Eye, XCircle, Trash2, FileDown } from "lucide-react";
+import { ExportToSheetsButton } from "@/components/ExportToSheetsButton";
 import { Link, useLocation } from "wouter";
 import { useAuth } from "@/hooks/use-auth";
 
@@ -128,9 +129,16 @@ export default function Documents() {
           <h1 className="text-3xl font-display font-bold text-primary">Procurement Documents</h1>
           <p className="text-muted-foreground mt-1">Manage SPK and PO documents.</p>
         </div>
-        <Link href="/documents/new">
-          <Button className="w-full md:w-auto"><Plus className="mr-2 h-4 w-4" /> Create Document</Button>
-        </Link>
+        <div className="flex items-center gap-2">
+          <ExportToSheetsButton
+            module="documents"
+            filters={{ search, status: statusFilter, documentType: typeFilter }}
+            label="Export to Sheets"
+          />
+          <Link href="/documents/new">
+            <Button className="w-full md:w-auto"><Plus className="mr-2 h-4 w-4" /> Create Document</Button>
+          </Link>
+        </div>
       </div>
 
       <Card className="overflow-hidden bg-white/50 backdrop-blur-sm">

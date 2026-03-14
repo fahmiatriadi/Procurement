@@ -12,3 +12,4 @@ export * from "./approval_logs";
 export * from "./realizations";
 export * from "./audit_logs";
 export * from "./password_reset_tokens";
+export * from "./sheets_export_logs";

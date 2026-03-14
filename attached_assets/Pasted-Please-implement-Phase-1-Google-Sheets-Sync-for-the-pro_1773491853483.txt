@@ -1,0 +1,204 @@
+Please implement Phase 1 Google Sheets Sync for the procurement system.
+
+Goal:
+Allow users to export selected system data from the app into Google Sheets for reporting and operational monitoring.
+
+Important:
+Google Sheets must NOT become the primary database.
+The app database remains the source of truth.
+This feature is one-way sync only:
+App -> Google Sheets
+
+--------------------------------------------------
+1. PHASE 1 SCOPE
+--------------------------------------------------
+
+Implement manual export / push to Google Sheets for these modules:
+
+1. Procurement Documents
+2. Vendors
+3. Audit Logs
+
+Optional if easy:
+4. Document Items
+
+--------------------------------------------------
+2. EXPORT ACTIONS
+--------------------------------------------------
+
+Add a new action/button:
+
+Export to Google Sheets
+
+This action should be available in:
+- Procurement Documents page
+- Vendors page
+- Audit Logs page
+
+Behavior:
+- user clicks Export to Google Sheets
+- system sends current filtered dataset to Google Sheets
+- system either:
+  A. creates a new spreadsheet
+  or
+  B. writes into a configured default spreadsheet/tab
+
+Return:
+- success notification
+- Google Sheets link if available
+
+--------------------------------------------------
+3. DATA TO EXPORT
+--------------------------------------------------
+
+A. Procurement Documents sheet
+Columns:
+- Document No
+- Type
+- Subject
+- Requester
+- Created By
+- Vendor
+- Status
+- Total
+- Total PPN
+- Note
+- Revision No
+- Created At
+- Updated At
+
+B. Vendors sheet
+Columns:
+- Vendor Code
+- Vendor Name
+- Type
+- Category
+- PIC Name
+- Phone
+- Email
+- NPWP
+- Payment Terms
+- Bank Name
+- Account Number
+- Status
+- Created At
+
+C. Audit Logs sheet
+Columns:
+- Timestamp
+- Module
+- Action Type
+- Document No if available
+- Actor
+- Note
+- Old Status
+- New Status
+
+D. Optional Document Items sheet
+Columns:
+- Document No
+- Item No
+- Description
+- Remark
+- Qty
+- Unit
+- Unit Price
+- Subtotal
+- PPN Amount
+- PPh Amount
+- Net Amount
+
+--------------------------------------------------
+4. FILTER AWARE EXPORT
+--------------------------------------------------
+
+If the user has active filters/search on the page,
+the export should follow the current filtered result set.
+
+Examples:
+- export only Approved documents
+- export only one vendor category
+- export current search result
+
+--------------------------------------------------
+5. TENANT SECURITY
+--------------------------------------------------
+
+Enforce tenant isolation:
+
+- Superadmin can export global or selected tenant data according to scope
+- Admin can export only their own tenant data
+- GA can export only if current permissions allow read/export for that module
+- no cross-tenant leakage is allowed
+
+--------------------------------------------------
+6. GOOGLE SHEETS INTEGRATION SETTINGS
+--------------------------------------------------
+
+Create a simple integration settings structure for Google Sheets.
+
+Suggested settings:
+- enabled / disabled
+- default spreadsheet id (optional)
+- create new spreadsheet by default (true/false)
+
+If full settings UI is too much for now, prepare environment/config support cleanly.
+
+--------------------------------------------------
+7. TECHNICAL IMPLEMENTATION
+--------------------------------------------------
+
+Use Google Sheets API with server-side integration.
+
+Recommended approach:
+- service account based integration
+- app writes to Google Sheets
+- one-way sync only
+
+Implementation requirements:
+- create or clear target sheet tab before writing fresh export
+- include column headers
+- write rows in a stable order
+- format basic headers clearly if easy
+- handle API errors gracefully
+
+--------------------------------------------------
+8. EXPORT LOGGING
+--------------------------------------------------
+
+Create an export log entry for every Google Sheets export.
+
+Suggested log data:
+- module exported
+- user who triggered export
+- tenant scope
+- row count
+- spreadsheet id / URL if available
+- created_at
+- status success/failure
+- error message if failed
+
+--------------------------------------------------
+9. UX
+--------------------------------------------------
+
+After successful export:
+- show success message
+- show number of rows exported
+- show button/link: Open Google Sheet
+
+If export fails:
+- show clear error message
+- do not crash page
+
+--------------------------------------------------
+10. REPORT BACK
+--------------------------------------------------
+
+After implementation, explain:
+1. how Google Sheets export works
+2. what credentials/config are required
+3. what modules can be exported
+4. how tenant isolation is enforced
+5. what pages/buttons were added
+6. how export logs are stored

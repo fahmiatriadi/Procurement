@@ -7,6 +7,7 @@ import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Plus, Search, Edit2, Trash2, Store, AlertCircle, CheckCircle, Globe, Info } from "lucide-react";
+import { ExportToSheetsButton } from "@/components/ExportToSheetsButton";
 import { useAuth } from "@/hooks/use-auth";
 
 const BASE = import.meta.env.BASE_URL;
@@ -159,11 +160,14 @@ export default function Vendors() {
           <h1 className="text-3xl font-display font-bold text-primary">Vendors</h1>
           <p className="text-muted-foreground mt-1">Manage your vendor master data.</p>
         </div>
-        {!isGA && (
-          <Button onClick={openCreate} className="w-full md:w-auto">
-            <Plus className="mr-2 h-4 w-4" /> Add Vendor
-          </Button>
-        )}
+        <div className="flex items-center gap-2">
+          <ExportToSheetsButton module="vendors" filters={{ search }} label="Export to Sheets" />
+          {!isGA && (
+            <Button onClick={openCreate} className="w-full md:w-auto">
+              <Plus className="mr-2 h-4 w-4" /> Add Vendor
+            </Button>
+          )}
+        </div>
       </div>
 
       {successMsg && (

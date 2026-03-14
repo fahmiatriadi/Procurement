@@ -14,6 +14,7 @@ import documentsRouter from "./documents.js";
 import revisionsRouter from "./revisions.js";
 import { realizationsRouter } from "./realizations.js";
 import auditLogsRouter from "./audit-logs.js";
+import sheetsRouter from "./sheets.js";
 
 const router: IRouter = Router();
 
@@ -32,5 +33,6 @@ router.use("/documents", documentsRouter);
 router.use("/documents/:docId/revisions", revisionsRouter);
 router.use("/documents/:id", realizationsRouter);
 router.use("/audit-logs", auditLogsRouter);
+router.use("/sheets", sheetsRouter);
 
 export default router;

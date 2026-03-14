@@ -4,6 +4,7 @@ import { customFetch } from "@workspace/api-client-react";
 import { SidebarLayout } from "@/components/layout/SidebarLayout";
 import { Input, Card } from "@/components/ui";
 import { Search, ClipboardList } from "lucide-react";
+import { ExportToSheetsButton } from "@/components/ExportToSheetsButton";
 import { format } from "date-fns";
 
 const BASE = import.meta.env.BASE_URL;
@@ -38,9 +39,12 @@ export default function AuditLogs() {
 
   return (
     <SidebarLayout>
-      <div className="mb-8">
-        <h1 className="text-3xl font-display font-bold text-primary">Audit Logs</h1>
-        <p className="text-muted-foreground mt-1">System activity and change history.</p>
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
+        <div>
+          <h1 className="text-3xl font-display font-bold text-primary">Audit Logs</h1>
+          <p className="text-muted-foreground mt-1">System activity and change history.</p>
+        </div>
+        <ExportToSheetsButton module="audit_logs" filters={{ search }} label="Export to Sheets" />
       </div>
 
       <Card className="overflow-hidden bg-white/50 backdrop-blur-sm">
