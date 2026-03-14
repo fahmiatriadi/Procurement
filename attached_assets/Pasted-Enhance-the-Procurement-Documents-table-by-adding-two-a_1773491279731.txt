@@ -1,0 +1,166 @@
+Enhance the Procurement Documents table by adding two additional columns:
+
+1. Created By
+2. Requester
+
+The goal is to show:
+- The user account who created the document
+- The requester name entered in the document form
+
+Implement the following changes across backend, database, and UI.
+
+----------------------------------------
+1. DATABASE
+----------------------------------------
+
+Ensure the procurement_documents table contains:
+
+created_by_user_id
+requester_name
+
+Rules:
+
+created_by_user_id
+- type: UUID
+- references users.id
+- automatically filled with the logged-in user when document is created
+
+requester_name
+- type: string
+- filled manually in the Create Document form
+
+If requester_name does not exist yet, add a migration.
+
+----------------------------------------
+2. BACKEND LOGIC
+----------------------------------------
+
+When creating a document:
+
+created_by_user_id = current authenticated user id
+
+Example:
+
+created_by_user_id = req.user.id
+
+Ensure requester_name is saved from the form input.
+
+----------------------------------------
+3. API RESPONSE
+----------------------------------------
+
+Modify the document list API so that it returns:
+
+created_by_user_name
+requester_name
+
+Join users table:
+
+users.id = procurement_documents.created_by_user_id
+
+Return:
+
+{
+ document_no,
+ subject,
+ vendor,
+ status,
+ total,
+ total_ppn,
+ created_by_user_name,
+ requester_name
+}
+
+----------------------------------------
+4. TABLE UI (PROCUREMENT DOCUMENTS PAGE)
+----------------------------------------
+
+Update the table layout.
+
+Current columns:
+
+DOCUMENT NO
+SUBJECT
+VENDOR
+STATUS
+TOTAL
+TOTAL PPN
+NOTE
+
+Change to:
+
+DOCUMENT NO
+SUBJECT
+REQUESTER
+CREATED BY
+VENDOR
+STATUS
+TOTAL
+TOTAL PPN
+NOTE
+
+----------------------------------------
+5. UI DISPLAY RULES
+----------------------------------------
+
+Requester column:
+
+Show requester_name
+
+Example:
+
+Zahra Logistics
+
+Created By column:
+
+Show creator full name from users table.
+
+Example:
+
+Fahmi Atriadi
+
+If user not found:
+
+display "-"
+
+----------------------------------------
+6. SORTING & SEARCH
+----------------------------------------
+
+Allow search filter to also match:
+
+requester_name
+created_by_user_name
+
+----------------------------------------
+7. PERFORMANCE
+----------------------------------------
+
+Use a single query join instead of multiple queries.
+
+Example:
+
+SELECT
+documents.*,
+users.name as created_by_user_name
+FROM procurement_documents documents
+LEFT JOIN users
+ON users.id = documents.created_by_user_id
+
+----------------------------------------
+8. VISUAL STYLE
+----------------------------------------
+
+Requester column:
+normal text
+
+Created By column:
+slightly muted gray text
+
+Example:
+
+Requester:
+Zahra Logistics
+
+Created By:
+Fahmi Atriadi

@@ -137,6 +137,7 @@ router.get("/", async (req, res) => {
         ilike(procurementDocumentsTable.documentNo, likeTerm),
         ilike(vendorsTable.vendorName, likeTerm),
         ilike(procurementDocumentsTable.requesterName, likeTerm),
+        ilike(usersTable.name, likeTerm),
         sql`EXISTS (SELECT 1 FROM approval_logs al WHERE al.document_id = ${procurementDocumentsTable.id} AND al.note ILIKE ${likeTerm})`,
       ));
     }

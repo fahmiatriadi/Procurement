@@ -161,6 +161,8 @@ export default function Documents() {
               <tr>
                 <th className="px-4 py-4 font-semibold whitespace-nowrap">Document No</th>
                 <th className="px-4 py-4 font-semibold">Subject</th>
+                <th className="px-4 py-4 font-semibold whitespace-nowrap">Requester</th>
+                <th className="px-4 py-4 font-semibold whitespace-nowrap">Created By</th>
                 <th className="px-4 py-4 font-semibold">Vendor</th>
                 <th className="px-4 py-4 font-semibold">Status</th>
                 <th className="px-4 py-4 font-semibold text-right whitespace-nowrap">Total</th>
@@ -171,9 +173,9 @@ export default function Documents() {
             </thead>
             <tbody className="divide-y divide-border">
               {isLoading ? (
-                <tr><td colSpan={8} className="px-6 py-8 text-center text-muted-foreground">Loading documents...</td></tr>
+                <tr><td colSpan={10} className="px-6 py-8 text-center text-muted-foreground">Loading documents...</td></tr>
               ) : docs.length === 0 ? (
-                <tr><td colSpan={8} className="px-6 py-12 text-center">
+                <tr><td colSpan={10} className="px-6 py-12 text-center">
                   <FileText className="mx-auto h-12 w-12 text-muted-foreground/50 mb-3" />
                   <p className="text-lg font-medium">No documents found</p>
                   <p className="text-muted-foreground text-sm mt-1">Create your first SPK or PO document.</p>
@@ -190,6 +192,8 @@ export default function Documents() {
                       {d.documentNo}
                     </td>
                     <td className="px-4 py-4 max-w-[180px] truncate font-medium">{d.subject}</td>
+                    <td className="px-4 py-4 max-w-[140px] truncate">{d.requesterName || <span className="text-muted-foreground/40">—</span>}</td>
+                    <td className="px-4 py-4 max-w-[140px] truncate text-muted-foreground">{d.creator?.name || <span className="text-muted-foreground/40">—</span>}</td>
                     <td className="px-4 py-4 text-muted-foreground max-w-[150px] truncate">{d.vendor?.vendorName || "—"}</td>
                     <td className="px-4 py-4"><StatusBadge status={d.status} /></td>
                     <td className="px-4 py-4 text-right font-mono text-xs whitespace-nowrap">
