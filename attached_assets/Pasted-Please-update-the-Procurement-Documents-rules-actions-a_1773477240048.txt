@@ -1,0 +1,136 @@
+Please update the Procurement Documents rules, actions, and table columns with the following business rules.
+
+--------------------------------------------------
+1. CANCEL DOCUMENT RULES
+--------------------------------------------------
+
+Update cancel permissions as follows:
+
+Superadmin:
+- can cancel any document in any tenant scope allowed to them
+- can cancel any status EXCEPT documents already in CANCELLED status
+
+Admin:
+- can cancel documents in their own tenant
+- can cancel APPROVED documents as well
+- tenant isolation must remain enforced
+
+GA:
+- cannot cancel documents
+
+Important:
+- cancelling a document must NOT delete it
+- status must become CANCELLED
+- cancellation reason/note is required
+- audit log entry must be written
+
+--------------------------------------------------
+2. DELETE DOCUMENT ACTION
+--------------------------------------------------
+
+Add a new document action:
+
+Delete Document
+
+Business rules:
+- this action is available only for Superadmin and Admin
+- GA cannot delete documents
+- document can ONLY be deleted if status = DRAFT
+- Admin can only delete draft documents inside their own tenant
+- Superadmin can delete draft documents in allowed scope
+- non-draft documents must never be deletable
+
+Requirements:
+- add Delete Document action button/menu
+- show confirmation modal before deletion
+- clearly state that only Draft documents can be deleted
+- if document is not Draft, action must be hidden or blocked
+- after delete, refresh the document list
+- write an audit log if possible before deletion
+
+--------------------------------------------------
+3. ADD NOTE COLUMN TO PROCUREMENT DOCUMENTS TABLE
+--------------------------------------------------
+
+Add a new column in the Procurement Documents table:
+
+Note
+
+This column should show the most relevant status-related note, with this priority:
+
+1. Rejection reason if document is Rejected
+2. Cancellation reason if document is Cancelled
+3. Revision-related note if relevant
+4. otherwise show dash (—)
+
+Examples:
+- rejected because vendor data incomplete
+- cancelled by admin due to duplicate document
+- revision rejected: item price increase not approved
+
+This Note column should be visible in the documents table and readable.
+
+--------------------------------------------------
+4. SEARCH / FILTER UPDATE
+--------------------------------------------------
+
+Please also include the new Note column in table data rendering.
+If easy, allow the search box to also match against:
+- note
+- rejection reason
+- cancellation reason
+
+--------------------------------------------------
+5. AUTHORIZATION RULES
+--------------------------------------------------
+
+Enforce strictly on backend and frontend:
+
+Superadmin:
+- cancel any non-cancelled document
+- delete only Draft documents
+
+Admin:
+- cancel documents in own tenant, including Approved
+- delete only Draft documents in own tenant
+
+GA:
+- cannot cancel
+- cannot delete
+
+--------------------------------------------------
+6. STATUS SAFETY
+--------------------------------------------------
+
+Ensure:
+- cancelled documents cannot be cancelled again
+- non-draft documents cannot be deleted
+- all actions respect tenant isolation
+- action buttons only appear for authorized users
+
+--------------------------------------------------
+7. AUDIT LOG
+--------------------------------------------------
+
+Ensure audit logging for:
+- DOCUMENT_CANCELLED
+- DOCUMENT_DELETED
+
+Suggested metadata:
+- document_id
+- actor_id
+- old_status
+- new_status if applicable
+- reason/note if applicable
+
+--------------------------------------------------
+8. REPORT BACK
+--------------------------------------------------
+
+After implementing, explain:
+1. updated cancel rules
+2. delete rules
+3. how Note column is populated
+4. what UI actions were added/changed
+5. what backend authorization was changed
+6. what files and queries were updated

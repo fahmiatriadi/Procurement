@@ -131,11 +131,13 @@ router.get("/", async (req, res) => {
 
     const { search, status, documentType } = req.query as any;
     if (search) {
+      const likeTerm = `%${search}%`;
       conditions.push(or(
-        ilike(procurementDocumentsTable.subject, `%${search}%`),
-        ilike(procurementDocumentsTable.documentNo, `%${search}%`),
-        ilike(vendorsTable.vendorName, `%${search}%`),
-        ilike(procurementDocumentsTable.requesterName, `%${search}%`),
+        ilike(procurementDocumentsTable.subject, likeTerm),
+        ilike(procurementDocumentsTable.documentNo, likeTerm),
+        ilike(vendorsTable.vendorName, likeTerm),
+        ilike(procurementDocumentsTable.requesterName, likeTerm),
+        sql`EXISTS (SELECT 1 FROM approval_logs al WHERE al.document_id = ${procurementDocumentsTable.id} AND al.note ILIKE ${likeTerm})`,
       ));
     }
     if (status) conditions.push(eq(procurementDocumentsTable.status, status));
@@ -148,6 +150,17 @@ router.get("/", async (req, res) => {
         doc: procurementDocumentsTable,
         vendor: vendorsTable,
         creator: { id: usersTable.id, name: usersTable.name },
+        statusNote: sql<string | null>`(
+          SELECT al.note FROM approval_logs al
+          WHERE al.document_id = ${procurementDocumentsTable.id}
+          AND al.action = CASE
+            WHEN ${procurementDocumentsTable.status} = 'rejected' THEN 'rejected'
+            WHEN ${procurementDocumentsTable.status} = 'cancelled' THEN 'cancelled'
+            WHEN ${procurementDocumentsTable.status} = 'revision_requested' THEN 'revision_requested'
+            ELSE NULL
+          END
+          ORDER BY al.action_at DESC LIMIT 1
+        )`,
       })
         .from(procurementDocumentsTable)
         .leftJoin(vendorsTable, eq(procurementDocumentsTable.vendorId, vendorsTable.id))
@@ -162,7 +175,7 @@ router.get("/", async (req, res) => {
     ]);
 
     res.json({
-      data: rows.map(r => formatDoc(r.doc, [], r.vendor, r.creator)),
+      data: rows.map(r => ({ ...formatDoc(r.doc, [], r.vendor, r.creator), statusNote: r.statusNote ?? null })),
       total: Number(totalResult[0]?.count ?? 0),
       page,
       limit,
@@ -512,11 +525,16 @@ router.post("/:id/request-revision", requireRole("superadmin", "admin"), async (
   }
 });
 
-// POST /documents/:id/cancel — Creator or Admin+ can cancel a non-approved document
+// POST /documents/:id/cancel — Admin+ only; GA cannot cancel; Superadmin can cancel any non-cancelled; Admin can cancel any non-cancelled in own tenant (including approved)
 router.post("/:id/cancel", async (req, res) => {
   try {
     const id = Number(req.params.id);
     const caller = req.user!;
+
+    if (caller.roleSlug === "ga") {
+      res.status(403).json({ error: "Forbidden", message: "GA users cannot cancel documents." });
+      return;
+    }
 
     const [doc] = await db.select().from(procurementDocumentsTable).where(eq(procurementDocumentsTable.id, id)).limit(1);
     if (!doc) {
@@ -527,12 +545,12 @@ router.post("/:id/cancel", async (req, res) => {
       res.status(403).json({ error: "Forbidden" });
       return;
     }
-    if (caller.roleSlug === "ga" && doc.createdBy !== caller.id) {
-      res.status(403).json({ error: "Forbidden", message: "You can only cancel documents you created." });
+    if (doc.status === "cancelled") {
+      res.status(409).json({ error: "Conflict", message: "Document is already cancelled." });
       return;
     }
-    if (["approved", "closed", "cancelled"].includes(doc.status)) {
-      res.status(409).json({ error: "Conflict", message: `Cannot cancel document with status: ${doc.status}` });
+    if (doc.status === "closed") {
+      res.status(409).json({ error: "Conflict", message: "Cannot cancel a closed document." });
       return;
     }
 
@@ -561,6 +579,38 @@ router.post("/:id/cancel", async (req, res) => {
       metadata: { cancellationReason: req.body.note ?? null },
     });
     res.json(formatDoc(updated));
+  } catch (err: any) {
+    res.status(400).json({ error: "Bad Request", message: err.message });
+  }
+});
+
+// DELETE /documents/:id — Superadmin + Admin only; document must be Draft
+router.delete("/:id", requireRole("admin", "superadmin"), async (req, res) => {
+  try {
+    const id = Number(req.params.id);
+    const caller = req.user!;
+
+    const [doc] = await db.select().from(procurementDocumentsTable).where(eq(procurementDocumentsTable.id, id)).limit(1);
+    if (!doc) {
+      res.status(404).json({ error: "Not Found" });
+      return;
+    }
+    if (caller.roleSlug !== "superadmin" && doc.tenantId !== caller.tenantId) {
+      res.status(403).json({ error: "Forbidden" });
+      return;
+    }
+    if (doc.status !== "draft") {
+      res.status(409).json({ error: "Conflict", message: "Only Draft documents can be deleted." });
+      return;
+    }
+
+    // Write audit log before deletion (audit_logs has no FK to documents)
+    await logAudit(caller, "deleted", "document", id, `Permanently deleted ${doc.documentType} ${doc.documentNo}`);
+
+    // All related tables (items, approval_logs, document_revisions, document_logs, realizations) cascade automatically
+    await db.delete(procurementDocumentsTable).where(eq(procurementDocumentsTable.id, id));
+
+    res.json({ success: true, message: "Document deleted." });
   } catch (err: any) {
     res.status(400).json({ error: "Bad Request", message: err.message });
   }
