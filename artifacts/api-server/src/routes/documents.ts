@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { db, procurementDocumentsTable, documentItemsTable, approvalLogsTable, documentSequencesTable, vendorsTable, usersTable, tenantsTable } from "@workspace/db";
-import { eq, and, ilike, count, desc, sql } from "drizzle-orm";
+import { eq, and, or, ilike, count, desc, sql } from "drizzle-orm";
 import { requireAuth, requireRole } from "../lib/auth.js";
 import { logAudit } from "../lib/audit.js";
 import { logDocEvent } from "../lib/doc-log.js";
@@ -130,7 +130,14 @@ router.get("/", async (req, res) => {
     }
 
     const { search, status, documentType } = req.query as any;
-    if (search) conditions.push(ilike(procurementDocumentsTable.subject, `%${search}%`));
+    if (search) {
+      conditions.push(or(
+        ilike(procurementDocumentsTable.subject, `%${search}%`),
+        ilike(procurementDocumentsTable.documentNo, `%${search}%`),
+        ilike(vendorsTable.vendorName, `%${search}%`),
+        ilike(procurementDocumentsTable.requesterName, `%${search}%`),
+      ));
+    }
     if (status) conditions.push(eq(procurementDocumentsTable.status, status));
     if (documentType) conditions.push(eq(procurementDocumentsTable.documentType, documentType));
 
@@ -148,7 +155,10 @@ router.get("/", async (req, res) => {
         .where(where)
         .limit(limit).offset(offset)
         .orderBy(desc(procurementDocumentsTable.createdAt)),
-      db.select({ count: count() }).from(procurementDocumentsTable).where(where),
+      db.select({ count: count() })
+        .from(procurementDocumentsTable)
+        .leftJoin(vendorsTable, eq(procurementDocumentsTable.vendorId, vendorsTable.id))
+        .where(where),
     ]);
 
     res.json({
@@ -541,6 +551,15 @@ router.post("/:id/cancel", async (req, res) => {
     });
 
     await logAudit(caller, "cancelled", "document", id, `Cancelled ${doc.documentType} ${doc.documentNo}`);
+    await logDocEvent({
+      documentId: id,
+      actorId: caller.id,
+      action: "DOCUMENT_CANCELLED",
+      oldStatus: doc.status,
+      newStatus: "cancelled",
+      note: req.body.note ?? undefined,
+      metadata: { cancellationReason: req.body.note ?? null },
+    });
     res.json(formatDoc(updated));
   } catch (err: any) {
     res.status(400).json({ error: "Bad Request", message: err.message });

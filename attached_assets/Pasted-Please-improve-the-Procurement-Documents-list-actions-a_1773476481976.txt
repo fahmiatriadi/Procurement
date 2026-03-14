@@ -1,0 +1,135 @@
+Please improve the Procurement Documents list, actions, and filtering.
+
+We need 3 major enhancements:
+
+--------------------------------------------------
+1. ADD NEW TABLE COLUMNS
+--------------------------------------------------
+
+In the Procurement Documents table, add these columns:
+
+A. Total
+Definition:
+- sum of all line item subtotals
+- excluding PPN
+- before any PPh deduction
+
+Use:
+Total = sum(line_items.subtotal)
+
+B. Total PPN
+Definition:
+- sum of all PPN amounts from all line items
+
+Use:
+Total PPN = sum(line_items.ppn_amount)
+
+Requirements:
+- show both columns in the documents table
+- format as currency (IDR style if applicable)
+- values must match the actual document item calculations
+- support existing documents safely
+
+If document header totals already exist, use them.
+If not, calculate reliably from line items or store/update totals properly.
+
+--------------------------------------------------
+2. ADD CANCEL DOCUMENT ACTION
+--------------------------------------------------
+
+We need a new action:
+Cancel PO / SPK
+
+Business rule:
+- documents that have been created can be cancelled
+- cancelling changes document status to CANCELLED
+- cancellation must be logged
+- cancellation should not delete the document
+- document history must remain preserved
+
+Requirements:
+- add "Cancel Document" action in document actions/menu
+- show confirmation modal before cancelling
+- require cancellation reason / note
+- after confirmation:
+  - set status = CANCELLED
+  - store cancellation reason
+  - write audit log entry: DOCUMENT_CANCELLED
+- cancelled documents must remain visible in the list
+- cancelled documents should have clear status badge
+
+Validation:
+- do not allow cancelling a document that is already CANCELLED
+- keep action rules clean and safe
+- after cancellation, prevent inappropriate workflow actions if needed
+
+--------------------------------------------------
+3. IMPROVE SEARCH / FILTER
+--------------------------------------------------
+
+Current filter text says:
+"Search by subject"
+
+Please improve this so the document search can search across multiple fields.
+
+Requirements:
+- update placeholder to something broader, for example:
+  "Search documents..."
+
+Search must work for:
+- subject
+- document number
+- vendor name
+
+Optional if easy:
+- vendor code
+- requester name
+- notes
+
+Behavior:
+- typing part of document number should find matching document
+- typing vendor name should find matching document
+- typing subject text should still work
+
+--------------------------------------------------
+4. UX / UI
+--------------------------------------------------
+
+Please keep the documents table clean and readable.
+
+Recommended visible columns:
+- Document No
+- Subject
+- Vendor
+- Status
+- Total
+- Total PPN
+- Actions
+
+Make it responsive and avoid breaking layout on smaller screens.
+
+--------------------------------------------------
+5. AUDIT LOG
+--------------------------------------------------
+
+Ensure cancellation creates an audit log entry such as:
+DOCUMENT_CANCELLED
+
+Suggested metadata:
+- document_id
+- actor_id
+- old_status
+- new_status = CANCELLED
+- cancellation_reason
+
+--------------------------------------------------
+6. REPORT BACK
+--------------------------------------------------
+
+After implementation, explain:
+1. what columns were added
+2. how Total and Total PPN are calculated
+3. how cancel action works
+4. what statuses can be cancelled
+5. what fields are now searchable
+6. what files and queries were changed
