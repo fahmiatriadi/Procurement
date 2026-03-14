@@ -1,0 +1,103 @@
+Please improve the PDF header layout of the Procurement Document (SPK / PO) so that the company contact information appears clean, structured, and easier to read.
+
+The current header shows all contact information in one long line which breaks the layout when the website is long.
+
+--------------------------------
+1. HEADER STRUCTURE
+--------------------------------
+
+Reformat the company information into 4 lines:
+
+Line 1
+Company Name
+
+Line 2
+Company Address
+
+Line 3
+Tel + NPWP
+
+Line 4
+Email + Website
+
+Example final layout:
+
+PT Gemilang Sukses Mandiri
+Jalan Kelapa Dua Wetan Raya Nomor 10
+Tel: +622189455022 | NPWP: 02.160.992.0-018.000
+📧 general@gsm-logistic.com | 🌐 www.gsm-logistic.com
+
+--------------------------------
+2. WEBSITE MUST BE ON NEW LINE
+--------------------------------
+
+Ensure the website is not appended after NPWP anymore.
+
+Instead:
+
+Line 3
+Tel + NPWP
+
+Line 4
+Email + Website
+
+--------------------------------
+3. ADD ICONS
+--------------------------------
+
+Add icons before email and website.
+
+Email icon
+📧
+
+Website icon
+🌐
+
+Example:
+
+📧 general@gsm-logistic.com | 🌐 www.gsm-logistic.com
+
+--------------------------------
+4. HANDLE LONG WEBSITE
+--------------------------------
+
+If the website URL is long, allow wrapping on the next line rather than breaking the layout.
+
+--------------------------------
+5. ALIGNMENT RULES
+--------------------------------
+
+Company name should remain bold.
+
+Address and contact info should be slightly smaller font.
+
+Ensure spacing between lines is consistent.
+
+--------------------------------
+6. RESPONSIVE FOR PDF
+--------------------------------
+
+Ensure the header layout remains stable for:
+
+A4 portrait PDF  
+multi-page documents
+
+The header must not overflow or overlap with the document title on the right.
+
+--------------------------------
+7. CONDITIONAL DISPLAY
+--------------------------------
+
+If email or website is empty in Company Profile:
+
+Do not show the icon or empty label.
+
+--------------------------------
+8. REPORT AFTER UPDATE
+--------------------------------
+
+After updating, explain:
+
+• which template/component was modified
+• how the header layout is structured now
+• how long website URLs are handled

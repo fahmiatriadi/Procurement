@@ -272,19 +272,21 @@ export default function DocumentPDF() {
             )}
             <div>
               <div style={{ fontSize: "14pt", fontWeight: "700", color: "#1e3a5f", lineHeight: 1.2 }}>{companyName}</div>
-              {companyAddress && <div style={{ fontSize: "8pt", color: "#4b5563", marginTop: "2px" }}>{companyAddress}</div>}
-              {(companyPhone || companyEmail) && (
-                <div style={{ fontSize: "8pt", color: "#4b5563", marginTop: "1px" }}>
+              {companyAddress && (
+                <div style={{ fontSize: "8pt", color: "#4b5563", marginTop: "2px" }}>{companyAddress}</div>
+              )}
+              {(companyPhone || companyNpwp) && (
+                <div style={{ fontSize: "8pt", color: "#4b5563", marginTop: "2px" }}>
                   {companyPhone && `Tel: ${companyPhone}`}
-                  {companyPhone && companyEmail ? "  |  " : ""}
-                  {companyEmail && `Email: ${companyEmail}`}
+                  {companyPhone && companyNpwp ? "  |  " : ""}
+                  {companyNpwp && `NPWP: ${companyNpwp}`}
                 </div>
               )}
-              {(companyNpwp || companyWebsite) && (
-                <div style={{ fontSize: "8pt", color: "#4b5563", marginTop: "1px" }}>
-                  {companyNpwp && `NPWP: ${companyNpwp}`}
-                  {companyNpwp && companyWebsite ? "  |  " : ""}
-                  {companyWebsite && `Website: ${companyWebsite}`}
+              {(companyEmail || companyWebsite) && (
+                <div style={{ fontSize: "8pt", color: "#4b5563", marginTop: "2px", flexWrap: "wrap", wordBreak: "break-word" }}>
+                  {companyEmail && <span>📧 {companyEmail}</span>}
+                  {companyEmail && companyWebsite ? <span style={{ margin: "0 6px" }}>|</span> : null}
+                  {companyWebsite && <span>🌐 {companyWebsite}</span>}
                 </div>
               )}
             </div>
