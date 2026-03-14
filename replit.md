@@ -115,6 +115,40 @@ const lhLogoUrl = `${API_BASE}/storage${defaultLH.logoPath}`
 ```
 Each letterhead contains all fields needed for a PDF header: headerText, address, phone, email, NPWP, and optional logo.
 
+## Phase 3 — Document Revision Workflow (Completed)
+
+### Features Built
+1. **Controlled revision system** — approved documents are locked from direct edits; changes require a formal revision request
+2. **Revision lifecycle** — Draft → Submitted → Approved / Rejected; tracked in `document_revisions` table
+3. **Snapshot-based revisions** — on creation, current header and items are cloned into `snapshot_header_json` / `snapshot_items_json`; editing the revision updates the snapshot, not the live document
+4. **Revision approval** — when approved, the snapshot replaces the live document's header and items, and `current_revision_no` increments atomically
+5. **Revision rejection** — document remains at its current approved state unchanged; rejected revision preserved in history for audit
+6. **Document number versioning** — approved document displays `Rev N` suffix once `current_revision_no > 0`
+7. **Comprehensive audit logging** — `document_logs` table records every action: DOCUMENT_CREATED, DOCUMENT_UPDATED, DOCUMENT_SUBMITTED, DOCUMENT_APPROVED, DOCUMENT_REJECTED, HEADER_UPDATED, ITEM_ADDED, ITEM_UPDATED, ITEM_REMOVED, REVISION_CREATED, REVISION_UPDATED, REVISION_SUBMITTED, REVISION_APPROVED, REVISION_REJECTED
+8. **Edit protection** — `PUT /documents/:id` and item CRUD blocked at `assertDocEditAccess` for approved status; only draft/revision_requested/revised are editable
+9. **Duplicate prevention** — only one active (draft or submitted) revision per document at a time
+
+### Database Changes
+- `procurement_documents.current_revision_no INTEGER NOT NULL DEFAULT 0` — tracks applied revision count
+- `document_revisions` — revision proposals with status, snapshots, reviewer info
+- `document_logs` — comprehensive per-document action audit trail
+
+### New API Endpoints
+- `GET /api/documents/:id/revisions` — list all revisions for a document
+- `POST /api/documents/:id/revisions` — create revision draft (clones current state)
+- `GET /api/documents/:id/revisions/:revId` — get revision detail
+- `PUT /api/documents/:id/revisions/:revId` — update revision header/items/changeSummary
+- `POST /api/documents/:id/revisions/:revId/submit` — submit revision for review
+- `POST /api/documents/:id/revisions/:revId/approve` — approve revision (Admin+, applies snapshot to doc)
+- `POST /api/documents/:id/revisions/:revId/reject` — reject revision (Admin+, doc unchanged)
+
+### New Frontend Routes
+- `/documents/:id/revisions/:revId` — `RevisionForm.tsx` — edit revision header + line items, submit
+
+### Key Helpers
+- `artifacts/api-server/src/lib/doc-log.ts` — `logDocEvent()` — non-fatal structured document log writer
+- `artifacts/api-server/src/routes/revisions.ts` — full revision CRUD + lifecycle routes
+
 ## Phase 2 — Procurement Features (Completed)
 
 ### Features Built

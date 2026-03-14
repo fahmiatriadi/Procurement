@@ -6,6 +6,8 @@ export * from "./letterheads";
 export * from "./vendors";
 export * from "./vendor_sequences";
 export * from "./procurement_documents";
+export * from "./document_revisions";
+export * from "./document_logs";
 export * from "./approval_logs";
 export * from "./realizations";
 export * from "./audit_logs";

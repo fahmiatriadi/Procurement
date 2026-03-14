@@ -5,7 +5,7 @@ import { SidebarLayout } from "@/components/layout/SidebarLayout";
 import { Button, Input, Label, Modal, Card } from "@/components/ui";
 import {
   ArrowLeft, Edit2, Send, CheckCircle2, XCircle, RotateCcw, Plus, Trash2,
-  AlertCircle, Clock, User, FileText, DollarSign, ChevronRight
+  AlertCircle, Clock, User, FileText, DollarSign, ChevronRight, GitBranch, History
 } from "lucide-react";
 import { format } from "date-fns";
 import { useLocation, useParams } from "wouter";
@@ -73,6 +73,13 @@ export default function DocumentDetail() {
   const [actionError, setActionError] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
+  // Revision workflow state
+  const [requestRevOpen, setRequestRevOpen] = useState(false);
+  const [revChangeSummary, setRevChangeSummary] = useState("");
+  const [approveRevOpen, setApproveRevOpen] = useState<number | null>(null);
+  const [rejectRevOpen, setRejectRevOpen] = useState<number | null>(null);
+  const [revReviewNote, setRevReviewNote] = useState("");
+
   // Realization form state
   const [realAmount, setRealAmount] = useState("");
   const [realNotes, setRealNotes] = useState("");
@@ -101,6 +108,12 @@ export default function DocumentDetail() {
   const { data: expensesData } = useQuery({
     queryKey: ["document-expenses", id],
     queryFn: () => apiFetch(`/documents/${id}/expenses`),
+    enabled: !!doc,
+  });
+
+  const { data: revisionsData } = useQuery({
+    queryKey: ["document-revisions", id],
+    queryFn: () => apiFetch(`/documents/${id}/revisions`),
     enabled: !!doc,
   });
 
@@ -159,6 +172,45 @@ export default function DocumentDetail() {
     onError: (e: any) => alert(e.message),
   });
 
+  const createRevisionMutation = useMutation({
+    mutationFn: () => apiFetch(`/documents/${id}/revisions`, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ changeSummary: revChangeSummary || null }),
+    }),
+    onSuccess: (rev: any) => {
+      setRequestRevOpen(false);
+      navigate(`/documents/${id}/revisions/${rev.id}`);
+    },
+    onError: (e: any) => { setActionError(e.message); },
+  });
+
+  const approveRevisionMutation = useMutation({
+    mutationFn: ({ revId, note }: { revId: number; note: string }) =>
+      apiFetch(`/documents/${id}/revisions/${revId}/approve`, {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ note }),
+      }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["document", id] });
+      qc.invalidateQueries({ queryKey: ["document-revisions", id] });
+      setApproveRevOpen(null); setRevReviewNote("");
+      showSuccess("Revision approved — document updated to new revision.");
+    },
+    onError: (e: any) => alert(e.message),
+  });
+
+  const rejectRevisionMutation = useMutation({
+    mutationFn: ({ revId, note }: { revId: number; note: string }) =>
+      apiFetch(`/documents/${id}/revisions/${revId}/reject`, {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ note }),
+      }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["document-revisions", id] });
+      setRejectRevOpen(null); setRevReviewNote("");
+      showSuccess("Revision rejected — approved document remains unchanged.");
+    },
+    onError: (e: any) => alert(e.message),
+  });
+
   if (isLoading) {
     return (
       <SidebarLayout>
@@ -195,6 +247,7 @@ export default function DocumentDetail() {
   const approvals: any[] = doc?.approvalLogs ?? [];
   const realizations: any[] = realizationsData?.data ?? [];
   const expenses: any[] = expensesData?.data ?? [];
+  const revisions: any[] = Array.isArray(revisionsData) ? revisionsData : [];
 
   return (
     <SidebarLayout>
@@ -206,7 +259,12 @@ export default function DocumentDetail() {
           </Button>
           <div>
             <div className="flex items-center gap-3 flex-wrap">
-              <h1 className="text-2xl font-display font-bold text-primary font-mono">{doc.documentNo}</h1>
+              <h1 className="text-2xl font-display font-bold text-primary font-mono">
+                {doc.documentNo}
+                {doc.currentRevisionNo > 0 && (
+                  <span className="text-lg font-bold text-blue-600 ml-2">Rev {doc.currentRevisionNo}</span>
+                )}
+              </h1>
               <StatusBadge status={doc.status} />
             </div>
             <p className="text-muted-foreground mt-1">{doc.subject}</p>
@@ -238,6 +296,12 @@ export default function DocumentDetail() {
                 <XCircle className="h-4 w-4 mr-2" />Reject
               </Button>
             </>
+          )}
+          {/* Create Revision — for approved documents */}
+          {doc.status === "approved" && (
+            <Button size="sm" variant="outline" onClick={() => { setRevChangeSummary(""); setActionError(null); setRequestRevOpen(true); }}>
+              <GitBranch className="h-4 w-4 mr-2" />Create Revision
+            </Button>
           )}
           {/* Realization */}
           {canAddRealization && (
@@ -436,6 +500,57 @@ export default function DocumentDetail() {
             )}
           </Card>
 
+          {/* Revision History */}
+          {revisions.length > 0 && (
+            <Card className="p-6 bg-white">
+              <h3 className="font-semibold text-primary mb-4 flex items-center gap-2">
+                <History className="h-4 w-4" />Revision History
+              </h3>
+              <div className="space-y-3">
+                {revisions.map((rev: any) => (
+                  <div key={rev.id} className="border border-border rounded-lg p-3 text-sm">
+                    <div className="flex items-center justify-between mb-1">
+                      <span className="font-semibold">Rev {rev.revisionNo}</span>
+                      <span className={`text-xs px-2 py-0.5 rounded-full font-semibold ${
+                        rev.status === "approved" ? "bg-green-100 text-green-700"
+                          : rev.status === "rejected" ? "bg-red-100 text-red-700"
+                          : rev.status === "submitted" ? "bg-blue-100 text-blue-700"
+                          : "bg-gray-100 text-gray-600"
+                      }`}>{rev.status.charAt(0).toUpperCase() + rev.status.slice(1)}</span>
+                    </div>
+                    {rev.changeSummary && <p className="text-xs text-muted-foreground mb-1">{rev.changeSummary}</p>}
+                    <p className="text-xs text-muted-foreground">
+                      By {rev.requestedByUser?.name || "—"} · {rev.createdAt ? format(new Date(rev.createdAt), "MMM dd, yyyy") : "—"}
+                    </p>
+                    {rev.reviewedByUser && (
+                      <p className="text-xs text-muted-foreground">
+                        Reviewed by {rev.reviewedByUser.name}
+                        {rev.reviewNote && <span className="italic"> — "{rev.reviewNote}"</span>}
+                      </p>
+                    )}
+                    <div className="flex gap-2 mt-2 flex-wrap">
+                      {(rev.status === "draft" || rev.status === "submitted") && (
+                        <Button size="sm" variant="outline" className="h-7 text-xs px-2" onClick={() => navigate(`/documents/${id}/revisions/${rev.id}`)}>
+                          <ChevronRight className="h-3 w-3 mr-1" />View / Edit
+                        </Button>
+                      )}
+                      {canApprove && rev.status === "submitted" && (
+                        <>
+                          <Button size="sm" className="h-7 text-xs px-2 bg-green-600 hover:bg-green-700 text-white" onClick={() => { setRevReviewNote(""); setApproveRevOpen(rev.id); }}>
+                            Approve
+                          </Button>
+                          <Button size="sm" variant="destructive" className="h-7 text-xs px-2" onClick={() => { setRevReviewNote(""); setRejectRevOpen(rev.id); }}>
+                            Reject
+                          </Button>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </Card>
+          )}
+
           {/* Summary Card */}
           <Card className="p-6 bg-white">
             <h3 className="font-semibold text-primary mb-4">Summary</h3>
@@ -509,6 +624,62 @@ export default function DocumentDetail() {
             <Button variant="outline" onClick={() => setExpenseOpen(false)}>Cancel</Button>
             <Button onClick={() => expenseMutation.mutate({ amount: Number(expAmount), expenseDate: expDate, category: expCategory, notes: expNotes })} isLoading={expenseMutation.isPending}>Add Expense</Button>
           </div>
+        </div>
+      </Modal>
+
+      {/* CREATE REVISION MODAL */}
+      <Modal isOpen={requestRevOpen} onClose={() => setRequestRevOpen(false)} title="Create Revision Request">
+        {actionError && <div className="mb-4 p-3 rounded-xl bg-destructive/10 text-destructive text-sm">{actionError}</div>}
+        <p className="text-sm text-muted-foreground mb-4">
+          A revision will be created for <strong className="text-foreground">{doc.documentNo}</strong>. You can edit the header and line items before submitting it for admin review. The approved document remains unchanged until the revision is approved.
+        </p>
+        <div>
+          <Label>Change Summary <span className="text-muted-foreground">(optional)</span></Label>
+          <Input value={revChangeSummary} onChange={e => setRevChangeSummary(e.target.value)} placeholder="Briefly describe what you intend to change..." />
+        </div>
+        <div className="flex justify-end gap-3 mt-6">
+          <Button variant="outline" onClick={() => setRequestRevOpen(false)}>Cancel</Button>
+          <Button onClick={() => createRevisionMutation.mutate()} isLoading={createRevisionMutation.isPending}>
+            <GitBranch className="h-4 w-4 mr-2" />Create &amp; Edit Revision
+          </Button>
+        </div>
+      </Modal>
+
+      {/* APPROVE REVISION MODAL */}
+      <Modal isOpen={approveRevOpen !== null} onClose={() => setApproveRevOpen(null)} title="Approve Revision">
+        <p className="text-sm text-muted-foreground mb-4">
+          Approve this revision? The document will be updated with the revision content and the revision number will increment.
+        </p>
+        <div>
+          <Label>Notes <span className="text-muted-foreground">(optional)</span></Label>
+          <Input value={revReviewNote} onChange={e => setRevReviewNote(e.target.value)} placeholder="Approval notes..." />
+        </div>
+        <div className="flex justify-end gap-3 mt-6">
+          <Button variant="outline" onClick={() => setApproveRevOpen(null)}>Cancel</Button>
+          <Button className="bg-green-600 hover:bg-green-700 text-white"
+            onClick={() => approveRevisionMutation.mutate({ revId: approveRevOpen!, note: revReviewNote })}
+            isLoading={approveRevisionMutation.isPending}>
+            Approve Revision
+          </Button>
+        </div>
+      </Modal>
+
+      {/* REJECT REVISION MODAL */}
+      <Modal isOpen={rejectRevOpen !== null} onClose={() => setRejectRevOpen(null)} title="Reject Revision">
+        <p className="text-sm text-muted-foreground mb-4">
+          Reject this revision? The document will remain at its current approved state, completely unchanged.
+        </p>
+        <div>
+          <Label>Reason <span className="text-muted-foreground">(optional)</span></Label>
+          <Input value={revReviewNote} onChange={e => setRevReviewNote(e.target.value)} placeholder="Reason for rejection..." />
+        </div>
+        <div className="flex justify-end gap-3 mt-6">
+          <Button variant="outline" onClick={() => setRejectRevOpen(null)}>Cancel</Button>
+          <Button variant="destructive"
+            onClick={() => rejectRevisionMutation.mutate({ revId: rejectRevOpen!, note: revReviewNote })}
+            isLoading={rejectRevisionMutation.isPending}>
+            Reject Revision
+          </Button>
         </div>
       </Modal>
     </SidebarLayout>

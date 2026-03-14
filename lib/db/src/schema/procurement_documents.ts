@@ -55,6 +55,7 @@ export const procurementDocumentsTable = pgTable("procurement_documents", {
   submittedAt: timestamp("submitted_at"),
   approvedBy: integer("approved_by").references(() => usersTable.id, { onDelete: "set null" }),
   approvedAt: timestamp("approved_at"),
+  currentRevisionNo: integer("current_revision_no").notNull().default(0),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });

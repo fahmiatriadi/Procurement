@@ -1,0 +1,204 @@
+We need to upgrade the document workflow to support controlled revisions after a document has already been approved.
+
+Business rules:
+
+1. Once a document is Approved, users must NOT edit the approved document directly.
+2. If a user wants to change an approved document (add/remove/modify items or edit header/detail fields), they must create a Revision Request.
+3. A revision request is a proposed change to an already-approved document.
+4. If Admin rejects the revision request:
+   - the existing approved document remains valid and unchanged
+   - the rejected revision remains in history
+5. If Admin approves the revision request:
+   - the approved document must be updated to the new approved revision
+   - the document revision number must increase (Rev 1, Rev 2, Rev 3, etc.)
+6. Every action must be logged:
+   - create document
+   - edit document
+   - submit document
+   - approve document
+   - reject document
+   - create revision
+   - edit revision
+   - submit revision
+   - approve revision
+   - reject revision
+   - item add/remove/update
+   - important header changes
+
+Please implement this properly.
+
+--------------------------------------------------
+1. DOCUMENT VERSIONING
+--------------------------------------------------
+
+Keep the original document number the same.
+
+Example:
+PO/GSM/JKT/III/2026/0001
+
+If revision is approved:
+display as:
+PO/GSM/JKT/III/2026/0001 Rev 1
+then Rev 2, Rev 3, etc.
+
+Add to documents table:
+- current_revision_no INTEGER NOT NULL DEFAULT 0
+
+--------------------------------------------------
+2. REVISION MODEL
+--------------------------------------------------
+
+Create a new table:
+
+document_revisions
+
+Suggested fields:
+- id
+- document_id
+- revision_no
+- status (DRAFT, SUBMITTED, APPROVED, REJECTED)
+- change_summary
+- requested_by
+- submitted_at
+- reviewed_by
+- reviewed_at
+- review_note
+- snapshot_header_json
+- snapshot_items_json
+- created_at
+- updated_at
+
+Purpose:
+- store revision proposals separately from the active approved document
+- prevent direct overwrite of approved documents before approval
+
+--------------------------------------------------
+3. AUDIT LOG
+--------------------------------------------------
+
+Create or extend a document audit log table:
+
+document_logs
+
+Suggested fields:
+- id
+- document_id
+- revision_id nullable
+- action_type
+- old_status nullable
+- new_status nullable
+- actor_id
+- note
+- metadata_json nullable
+- created_at
+
+Every important action must be recorded.
+
+--------------------------------------------------
+4. WORKFLOW RULES
+--------------------------------------------------
+
+A. New document flow:
+Draft -> Submitted -> Approved / Rejected
+
+B. Approved document revision flow:
+Approved document
+-> Request Revision
+-> Revision Draft
+-> Revision Submitted
+-> Revision Approved OR Revision Rejected
+
+Rules:
+- approved documents cannot be edited directly
+- only revision drafts can be edited
+- if revision rejected, current approved document remains unchanged
+- if revision approved, snapshot data replaces active document data and current_revision_no increments
+
+--------------------------------------------------
+5. FRONTEND CHANGES
+--------------------------------------------------
+
+On document detail page for an approved document:
+- show button: Request Revision
+
+When clicked:
+- create a revision draft from the current approved document
+- clone current header and line items into revision snapshot
+- open revision edit form
+
+Display clearly:
+- Document Number
+- Current Approved Revision
+- Revision History
+- Approval History
+
+If a revision is approved:
+- show document as Rev 1 / Rev 2 / etc.
+
+--------------------------------------------------
+6. EDIT RESTRICTIONS
+--------------------------------------------------
+
+- Draft documents can be edited directly
+- Submitted documents follow current business rule
+- Approved documents cannot be edited directly
+- Changes to approved documents must go through revision request
+
+--------------------------------------------------
+7. APPROVAL RULES
+--------------------------------------------------
+
+- Admin / Superadmin with correct tenant scope can approve or reject revisions
+- GA cannot approve revisions
+- tenant isolation must remain enforced
+
+--------------------------------------------------
+8. REVISION REJECTION RULE
+--------------------------------------------------
+
+If revision is rejected:
+- keep rejected revision in history
+- keep current approved document unchanged
+- document current_revision_no must not change
+
+--------------------------------------------------
+9. REVISION APPROVAL RULE
+--------------------------------------------------
+
+If revision is approved:
+- replace active document header and item data with revision snapshot
+- increment current_revision_no by 1
+- keep revision record in history
+- mark revision as APPROVED
+
+--------------------------------------------------
+10. LOGGING REQUIREMENT
+--------------------------------------------------
+
+Log all of these:
+- DOCUMENT_CREATED
+- DOCUMENT_UPDATED
+- DOCUMENT_SUBMITTED
+- DOCUMENT_APPROVED
+- DOCUMENT_REJECTED
+- REVISION_CREATED
+- REVISION_UPDATED
+- REVISION_SUBMITTED
+- REVISION_APPROVED
+- REVISION_REJECTED
+- ITEM_ADDED
+- ITEM_UPDATED
+- ITEM_REMOVED
+- HEADER_UPDATED
+
+--------------------------------------------------
+11. REPORT BACK
+--------------------------------------------------
+
+After implementing, explain:
+1. database changes
+2. workflow changes
+3. revision number behavior
+4. how approved documents are protected
+5. how rejected revisions are preserved
+6. how logs are recorded

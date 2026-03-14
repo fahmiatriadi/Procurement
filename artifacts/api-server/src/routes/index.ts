@@ -10,6 +10,7 @@ import tenantProfileRouter from "./tenant-profile.js";
 import letterheadsRouter from "./letterheads.js";
 import vendorsRouter from "./vendors.js";
 import documentsRouter from "./documents.js";
+import revisionsRouter from "./revisions.js";
 import { realizationsRouter } from "./realizations.js";
 import auditLogsRouter from "./audit-logs.js";
 
@@ -26,6 +27,7 @@ router.use("/settings/profile", tenantProfileRouter);
 router.use("/settings/letterheads", letterheadsRouter);
 router.use("/vendors", vendorsRouter);
 router.use("/documents", documentsRouter);
+router.use("/documents/:docId/revisions", revisionsRouter);
 router.use("/documents/:id", realizationsRouter);
 router.use("/audit-logs", auditLogsRouter);
 

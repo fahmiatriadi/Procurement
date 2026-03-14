@@ -16,6 +16,7 @@ import Vendors from "@/pages/Vendors";
 import Documents from "@/pages/Documents";
 import DocumentForm from "@/pages/DocumentForm";
 import DocumentDetail from "@/pages/DocumentDetail";
+import RevisionForm from "@/pages/RevisionForm";
 import AuditLogs from "@/pages/AuditLogs";
 
 const queryClient = new QueryClient({
@@ -107,6 +108,9 @@ function Router() {
       </Route>
       <Route path="/documents/:id/edit">
         {() => <ProtectedRoute component={DocumentForm} />}
+      </Route>
+      <Route path="/documents/:id/revisions/:revId">
+        {() => <ProtectedRoute component={RevisionForm} />}
       </Route>
       <Route path="/documents/:id">
         {() => <ProtectedRoute component={DocumentDetail} />}

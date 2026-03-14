@@ -3,6 +3,7 @@ import { db, procurementDocumentsTable, documentItemsTable, approvalLogsTable, d
 import { eq, and, ilike, count, desc, sql } from "drizzle-orm";
 import { requireAuth, requireRole } from "../lib/auth.js";
 import { logAudit } from "../lib/audit.js";
+import { logDocEvent } from "../lib/doc-log.js";
 import { z } from "zod";
 
 const router = Router();
@@ -203,6 +204,7 @@ router.post("/", async (req, res) => {
     }).returning();
 
     await logAudit(caller, "created", "document", doc.id, `Created ${doc.documentType} ${doc.documentNo}`);
+    await logDocEvent({ documentId: doc.id, actionType: "DOCUMENT_CREATED", newStatus: "draft", actorId: caller.id });
     res.status(201).json(formatDoc(doc));
   } catch (err: any) {
     res.status(400).json({ error: "Bad Request", message: err.message });
@@ -304,6 +306,7 @@ router.put("/:id", async (req, res) => {
     }).where(eq(procurementDocumentsTable.id, id)).returning();
 
     await logAudit(caller, "updated", "document", id, `Updated ${doc.documentType} ${doc.documentNo}`);
+    await logDocEvent({ documentId: id, actionType: "HEADER_UPDATED", actorId: caller.id });
     res.json(formatDoc(updated));
   } catch (err: any) {
     res.status(400).json({ error: "Bad Request", message: err.message });
@@ -355,6 +358,7 @@ router.post("/:id/submit", async (req, res) => {
     });
 
     await logAudit(caller, "submitted", "document", id, `Submitted ${doc.documentType} ${doc.documentNo}`);
+    await logDocEvent({ documentId: id, actionType: "DOCUMENT_SUBMITTED", oldStatus: prevStatus, newStatus, actorId: caller.id });
     res.json(formatDoc(updated));
   } catch (err: any) {
     res.status(400).json({ error: "Bad Request", message: err.message });
@@ -401,6 +405,7 @@ router.post("/:id/approve", requireRole("superadmin", "admin"), async (req, res)
     });
 
     await logAudit(caller, "approved", "document", id, `Approved ${doc.documentType} ${doc.documentNo}`);
+    await logDocEvent({ documentId: id, actionType: "DOCUMENT_APPROVED", oldStatus: doc.status, newStatus: "approved", actorId: caller.id, note: note ?? null });
     res.json(formatDoc(updated));
   } catch (err: any) {
     res.status(400).json({ error: "Bad Request", message: err.message });
@@ -443,6 +448,7 @@ router.post("/:id/reject", requireRole("superadmin", "admin"), async (req, res) 
     });
 
     await logAudit(caller, "rejected", "document", id, `Rejected ${doc.documentType} ${doc.documentNo}`);
+    await logDocEvent({ documentId: id, actionType: "DOCUMENT_REJECTED", oldStatus: doc.status, newStatus: "rejected", actorId: caller.id, note: note ?? null });
     res.json(formatDoc(updated));
   } catch (err: any) {
     res.status(400).json({ error: "Bad Request", message: err.message });
@@ -597,6 +603,7 @@ router.post("/:id/items", async (req, res) => {
     }).returning();
 
     await recalcDocTotals(id);
+    await logDocEvent({ documentId: id, actionType: "ITEM_ADDED", actorId: caller.id, metadata: { itemId: item.id, description: body.description } });
     res.status(201).json(item);
   } catch (err: any) {
     res.status(400).json({ error: "Bad Request", message: err.message });
@@ -640,6 +647,7 @@ router.put("/:id/items/:itemId", async (req, res) => {
     }
 
     await recalcDocTotals(id);
+    await logDocEvent({ documentId: id, actionType: "ITEM_UPDATED", actorId: caller.id, metadata: { itemId } });
     res.json(item);
   } catch (err: any) {
     res.status(400).json({ error: "Bad Request", message: err.message });
@@ -656,6 +664,7 @@ router.delete("/:id/items/:itemId", async (req, res) => {
 
     await db.delete(documentItemsTable).where(and(eq(documentItemsTable.id, itemId), eq(documentItemsTable.documentId, id)));
     await recalcDocTotals(id);
+    await logDocEvent({ documentId: id, actionType: "ITEM_REMOVED", actorId: caller.id, metadata: { itemId } });
     res.json({ message: "Item deleted" });
   } catch (err: any) {
     res.status(400).json({ error: "Bad Request", message: err.message });
