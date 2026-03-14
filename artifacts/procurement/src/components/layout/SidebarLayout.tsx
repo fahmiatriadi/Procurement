@@ -3,16 +3,19 @@ import { Link, useLocation } from "wouter";
 import { useAuth } from "@/hooks/use-auth";
 import { useGetTenantProfile } from "@workspace/api-client-react";
 import { Button, Badge } from "@/components/ui";
-import { 
-  LayoutDashboard, 
-  Building2, 
-  Users, 
-  ShieldCheck, 
-  LogOut, 
+import {
+  LayoutDashboard,
+  Building2,
+  Users,
+  ShieldCheck,
+  LogOut,
   Menu,
   Settings,
   FileText,
-  X
+  Store,
+  ClipboardList,
+  ChevronDown,
+  X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { motion, AnimatePresence } from "framer-motion";
@@ -20,7 +23,7 @@ import { motion, AnimatePresence } from "framer-motion";
 const BASE = import.meta.env.BASE_URL;
 
 export function SidebarLayout({ children }: { children: ReactNode }) {
-  const { user, logout, isSuperadmin, isGA } = useAuth();
+  const { user, logout, isSuperadmin, isAdmin, isGA } = useAuth();
   const [location] = useLocation();
   const [isMobileOpen, setIsMobileOpen] = useState(false);
 
@@ -33,11 +36,17 @@ export function SidebarLayout({ children }: { children: ReactNode }) {
   const tenantLogoPath: string | null = (profile as any)?.logoPath ?? null;
   const tenantLogoUrl = tenantLogoPath ? `${BASE}api/storage${tenantLogoPath}` : null;
 
-  const navItems = [
+  const procurementItems = [
+    { name: "Documents", href: "/documents", icon: FileText, visible: true },
+    { name: "Vendors", href: "/vendors", icon: Store, visible: true },
+  ];
+
+  const managementItems = [
     { name: "Dashboard", href: "/", icon: LayoutDashboard, visible: true },
     { name: "Tenants", href: "/tenants", icon: Building2, visible: isSuperadmin },
     { name: "Users", href: "/users", icon: Users, visible: !isGA },
     { name: "Roles", href: "/roles", icon: ShieldCheck, visible: true },
+    { name: "Audit Logs", href: "/audit-logs", icon: ClipboardList, visible: !isGA },
   ];
 
   const settingsItems = [
@@ -46,9 +55,9 @@ export function SidebarLayout({ children }: { children: ReactNode }) {
   ];
 
   const isActive = (href: string) =>
-    location === href || (href !== "/" && location.startsWith(href));
+    href === "/" ? location === "/" || location === "/dashboard" : location === href || location.startsWith(href + "/");
 
-  const NavLink = ({ item }: { item: typeof navItems[0] }) => (
+  const NavLink = ({ item }: { item: typeof managementItems[0] }) => (
     <Link
       key={item.name}
       href={item.href}
@@ -66,7 +75,7 @@ export function SidebarLayout({ children }: { children: ReactNode }) {
           className="absolute left-0 top-0 bottom-0 w-1 bg-accent rounded-r-full"
         />
       )}
-      <item.icon className={cn("h-5 w-5", isActive(item.href) ? "text-accent" : "text-blue-300 group-hover:text-blue-100")} />
+      <item.icon className={cn("h-5 w-5 shrink-0", isActive(item.href) ? "text-accent" : "text-blue-300 group-hover:text-blue-100")} />
       {item.name}
     </Link>
   );
@@ -76,17 +85,9 @@ export function SidebarLayout({ children }: { children: ReactNode }) {
       {/* Logo / Brand */}
       <div className="flex items-center gap-3 px-6 py-8">
         {tenantLogoUrl ? (
-          <img
-            src={tenantLogoUrl}
-            alt="Company logo"
-            className="h-10 w-10 rounded-xl shadow-sm object-contain bg-white p-0.5"
-          />
+          <img src={tenantLogoUrl} alt="Company logo" className="h-10 w-10 rounded-xl shadow-sm object-contain bg-white p-0.5" />
         ) : (
-          <img
-            src={`${BASE}images/logo.png`}
-            alt="Logo"
-            className="h-10 w-10 rounded-xl shadow-sm object-cover bg-white"
-          />
+          <img src={`${BASE}images/logo.png`} alt="Logo" className="h-10 w-10 rounded-xl shadow-sm object-cover bg-white" />
         )}
         <div>
           <h1 className="text-xl font-display font-bold text-white leading-none tracking-wide">
@@ -96,15 +97,31 @@ export function SidebarLayout({ children }: { children: ReactNode }) {
         </div>
       </div>
 
-      {/* Main Navigation */}
-      <nav className="flex-1 space-y-1.5 px-4">
-        {navItems.filter(i => i.visible).map((item) => (
-          <NavLink key={item.name} item={item} />
-        ))}
+      {/* Nav */}
+      <nav className="flex-1 space-y-0.5 px-4 overflow-y-auto">
+        {/* Procurement Section */}
+        <div className="mb-2">
+          <p className="px-4 pb-1.5 text-[10px] font-semibold uppercase tracking-widest text-blue-300/60">
+            Procurement
+          </p>
+          {procurementItems.filter(i => i.visible).map((item) => (
+            <NavLink key={item.name} item={item} />
+          ))}
+        </div>
+
+        {/* Management Section */}
+        <div className="pt-2">
+          <p className="px-4 pb-1.5 text-[10px] font-semibold uppercase tracking-widest text-blue-300/60">
+            Management
+          </p>
+          {managementItems.filter(i => i.visible).map((item) => (
+            <NavLink key={item.name} item={item} />
+          ))}
+        </div>
 
         {/* Settings Section */}
         {settingsItems.some(i => i.visible) && (
-          <div className="pt-4">
+          <div className="pt-2">
             <p className="px-4 pb-1.5 text-[10px] font-semibold uppercase tracking-widest text-blue-300/60">
               Settings
             </p>
@@ -164,6 +181,11 @@ export function SidebarLayout({ children }: { children: ReactNode }) {
               transition={{ type: "spring", bounce: 0, duration: 0.3 }}
               className="fixed inset-y-0 left-0 z-50 w-72 bg-primary shadow-2xl md:hidden"
             >
+              <div className="absolute top-4 right-4">
+                <Button variant="ghost" size="icon" onClick={() => setIsMobileOpen(false)} className="text-white hover:bg-white/10">
+                  <X className="h-5 w-5" />
+                </Button>
+              </div>
               <SidebarContent />
             </motion.aside>
           </>

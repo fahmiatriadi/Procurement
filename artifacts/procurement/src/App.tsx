@@ -12,6 +12,11 @@ import Users from "@/pages/Users";
 import Roles from "@/pages/Roles";
 import CompanyProfile from "@/pages/CompanyProfile";
 import Letterheads from "@/pages/Letterheads";
+import Vendors from "@/pages/Vendors";
+import Documents from "@/pages/Documents";
+import DocumentForm from "@/pages/DocumentForm";
+import DocumentDetail from "@/pages/DocumentDetail";
+import AuditLogs from "@/pages/AuditLogs";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -90,6 +95,24 @@ function Router() {
       </Route>
       <Route path="/settings/letterheads">
         {() => <ProtectedRoute component={Letterheads} adminOrAbove />}
+      </Route>
+      <Route path="/vendors">
+        {() => <ProtectedRoute component={Vendors} />}
+      </Route>
+      <Route path="/documents">
+        {() => <ProtectedRoute component={Documents} />}
+      </Route>
+      <Route path="/documents/new">
+        {() => <ProtectedRoute component={DocumentForm} />}
+      </Route>
+      <Route path="/documents/:id/edit">
+        {() => <ProtectedRoute component={DocumentForm} />}
+      </Route>
+      <Route path="/documents/:id">
+        {() => <ProtectedRoute component={DocumentDetail} />}
+      </Route>
+      <Route path="/audit-logs">
+        {() => <ProtectedRoute component={AuditLogs} adminOrAbove />}
       </Route>
       <Route component={NotFound} />
     </Switch>
