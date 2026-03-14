@@ -80,7 +80,7 @@ function Router() {
         {() => <ProtectedRoute component={Tenants} superadminOnly />}
       </Route>
       <Route path="/users">
-        {() => <ProtectedRoute component={Users} />}
+        {() => <ProtectedRoute component={Users} adminOrAbove />}
       </Route>
       <Route path="/roles">
         {() => <ProtectedRoute component={Roles} />}

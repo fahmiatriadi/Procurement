@@ -1,7 +1,7 @@
 import { Router } from "express";
 import bcrypt from "bcrypt";
 import { db, usersTable, rolesTable, tenantsTable } from "@workspace/db";
-import { eq, ilike, count, and, sql } from "drizzle-orm";
+import { eq, ilike, count, and } from "drizzle-orm";
 import { requireAuth, requireRole } from "../lib/auth.js";
 import {
   CreateUserBody,
@@ -57,7 +57,8 @@ function formatUser(user: any, role: any, tenant: any) {
   };
 }
 
-router.get("/", async (req, res) => {
+// GET /users — Superadmin and Admin only. GA cannot access user management.
+router.get("/", requireRole("superadmin", "admin"), async (req, res) => {
   try {
     const query = ListUsersQueryParams.parse(req.query);
     const page = query.page ?? 1;
@@ -69,16 +70,19 @@ router.get("/", async (req, res) => {
 
     const conditions: any[] = [];
 
-    if (callerRole !== "superadmin" && callerTenantId !== null) {
+    if (callerRole === "admin") {
+      if (callerTenantId === null) {
+        res.json({ data: [], total: 0, page, limit });
+        return;
+      }
+      // Admin can only see users within their own tenant
       conditions.push(eq(usersTable.tenantId, callerTenantId));
-    } else if (callerRole !== "superadmin" && callerTenantId === null) {
-      res.json({ data: [], total: 0, page, limit });
-      return;
     }
 
     if (query.search) {
       conditions.push(ilike(usersTable.name, `%${query.search}%`));
     }
+    // Superadmin may filter by tenantId; admin filter is already forced above
     if (query.tenantId !== undefined && callerRole === "superadmin") {
       conditions.push(eq(usersTable.tenantId, query.tenantId));
     }
@@ -120,15 +124,34 @@ router.get("/", async (req, res) => {
   }
 });
 
+// POST /users — Superadmin and Admin only.
+// Admin: forced to their own tenant, cannot assign Superadmin role.
 router.post("/", requireRole("superadmin", "admin"), async (req, res) => {
   try {
     const body = CreateUserBody.parse(req.body);
     const caller = req.user!;
 
-    let tenantId = body.tenantId ?? null;
-    if (caller.roleSlug === "admin") {
-      tenantId = caller.tenantId;
+    // Resolve the target role to enforce role assignment restrictions
+    const [targetRole] = await db.select().from(rolesTable).where(eq(rolesTable.id, body.roleId)).limit(1);
+    if (!targetRole) {
+      res.status(400).json({ error: "Bad Request", message: "Invalid role." });
+      return;
     }
+
+    if (caller.roleSlug === "admin") {
+      // Admin cannot assign Superadmin role
+      if (targetRole.slug === "superadmin") {
+        res.status(403).json({ error: "Forbidden", message: "Admins cannot assign the Superadmin role." });
+        return;
+      }
+      // Admin cannot create users in other tenants — force their own tenant
+      if (caller.tenantId === null) {
+        res.status(403).json({ error: "Forbidden", message: "No tenant associated with your account." });
+        return;
+      }
+    }
+
+    const tenantId = caller.roleSlug === "admin" ? caller.tenantId : (body.tenantId ?? null);
 
     const passwordHash = await bcrypt.hash(body.password, 12);
 
@@ -162,7 +185,8 @@ router.post("/", requireRole("superadmin", "admin"), async (req, res) => {
   }
 });
 
-router.get("/:id", async (req, res) => {
+// GET /users/:id — Superadmin and Admin only. Tenant isolation enforced.
+router.get("/:id", requireRole("superadmin", "admin"), async (req, res) => {
   try {
     const { id } = GetUserParams.parse(req.params);
     const caller = req.user!;
@@ -180,8 +204,9 @@ router.get("/:id", async (req, res) => {
       return;
     }
 
-    if (caller.roleSlug !== "superadmin" && row.user.tenantId !== caller.tenantId) {
-      res.status(403).json({ error: "Forbidden" });
+    // Admin can only access users within their own tenant
+    if (caller.roleSlug === "admin" && row.user.tenantId !== caller.tenantId) {
+      res.status(403).json({ error: "Forbidden", message: "Access to users outside your tenant is not allowed." });
       return;
     }
 
@@ -191,21 +216,45 @@ router.get("/:id", async (req, res) => {
   }
 });
 
+// PUT /users/:id — Superadmin and Admin only.
+// Admin: cannot modify users outside their tenant, cannot assign/escalate to Superadmin.
 router.put("/:id", requireRole("superadmin", "admin"), async (req, res) => {
   try {
     const { id } = UpdateUserParams.parse(req.params);
     const body = UpdateUserBody.parse(req.body);
     const caller = req.user!;
 
-    const [existing] = await db.select().from(usersTable).where(eq(usersTable.id, id)).limit(1);
+    const [existing] = await db
+      .select({ user: usersTable, role: rolesTable })
+      .from(usersTable)
+      .innerJoin(rolesTable, eq(usersTable.roleId, rolesTable.id))
+      .where(eq(usersTable.id, id))
+      .limit(1);
+
     if (!existing) {
       res.status(404).json({ error: "Not Found" });
       return;
     }
 
-    if (caller.roleSlug === "admin" && existing.tenantId !== caller.tenantId) {
-      res.status(403).json({ error: "Forbidden" });
-      return;
+    if (caller.roleSlug === "admin") {
+      // Cannot touch users in a different tenant
+      if (existing.user.tenantId !== caller.tenantId) {
+        res.status(403).json({ error: "Forbidden", message: "Access to users outside your tenant is not allowed." });
+        return;
+      }
+      // Cannot edit a Superadmin user
+      if (existing.role.slug === "superadmin") {
+        res.status(403).json({ error: "Forbidden", message: "Admins cannot modify Superadmin accounts." });
+        return;
+      }
+      // Cannot promote a user to Superadmin
+      if (body.roleId !== undefined) {
+        const [targetRole] = await db.select().from(rolesTable).where(eq(rolesTable.id, body.roleId)).limit(1);
+        if (targetRole?.slug === "superadmin") {
+          res.status(403).json({ error: "Forbidden", message: "Admins cannot assign the Superadmin role." });
+          return;
+        }
+      }
     }
 
     const updateData: Record<string, any> = { updatedAt: new Date() };
@@ -214,6 +263,7 @@ router.put("/:id", requireRole("superadmin", "admin"), async (req, res) => {
     if (body.phone !== undefined) updateData.phone = body.phone;
     if (body.isActive !== undefined) updateData.isActive = body.isActive;
     if (body.roleId !== undefined) updateData.roleId = body.roleId;
+    // Only superadmin can move users between tenants
     if (body.tenantId !== undefined && caller.roleSlug === "superadmin") {
       updateData.tenantId = body.tenantId;
     }
@@ -240,19 +290,34 @@ router.put("/:id", requireRole("superadmin", "admin"), async (req, res) => {
   }
 });
 
+// DELETE /users/:id — Superadmin and Admin only.
+// Admin: cannot delete users outside their tenant or Superadmin accounts.
 router.delete("/:id", requireRole("superadmin", "admin"), async (req, res) => {
   try {
     const { id } = DeleteUserParams.parse(req.params);
     const caller = req.user!;
 
-    const [existing] = await db.select().from(usersTable).where(eq(usersTable.id, id)).limit(1);
+    const [existing] = await db
+      .select({ user: usersTable, role: rolesTable })
+      .from(usersTable)
+      .innerJoin(rolesTable, eq(usersTable.roleId, rolesTable.id))
+      .where(eq(usersTable.id, id))
+      .limit(1);
+
     if (!existing) {
       res.status(404).json({ error: "Not Found" });
       return;
     }
-    if (caller.roleSlug === "admin" && existing.tenantId !== caller.tenantId) {
-      res.status(403).json({ error: "Forbidden" });
-      return;
+
+    if (caller.roleSlug === "admin") {
+      if (existing.user.tenantId !== caller.tenantId) {
+        res.status(403).json({ error: "Forbidden", message: "Access to users outside your tenant is not allowed." });
+        return;
+      }
+      if (existing.role.slug === "superadmin") {
+        res.status(403).json({ error: "Forbidden", message: "Admins cannot delete Superadmin accounts." });
+        return;
+      }
     }
 
     await db.delete(usersTable).where(eq(usersTable.id, id));

@@ -50,7 +50,7 @@ const userSchema = z.object({
 type UserForm = z.infer<typeof userSchema>;
 
 export default function Users() {
-  const { isSuperadmin, user: currentUser } = useAuth();
+  const { isSuperadmin, isAdmin, user: currentUser } = useAuth();
   const [search, setSearch] = useState("");
   const [isCreateModalOpen, setCreateModalOpen] = useState(false);
   const [editingUser, setEditingUser] = useState<any>(null);
@@ -63,6 +63,11 @@ export default function Users() {
   const { data, isLoading } = useListUsers({ search });
   const { data: roles } = useListRoles();
   const { data: tenants } = useListTenants();
+
+  // Admin cannot create or assign Superadmin — filter it out from their dropdown
+  const availableRoles = isSuperadmin
+    ? roles
+    : roles?.filter(r => r.slug !== "superadmin");
 
   const showSuccess = (msg: string) => {
     setSuccessMessage(msg);
@@ -121,17 +126,20 @@ export default function Users() {
   const openCreate = () => {
     createForm.reset({
       name: "", email: "", password: "", phone: "", isActive: true,
+      // Admin users always create within their own tenant — no selection needed
       tenantId: isSuperadmin ? null : currentUser.tenantId,
       roleId: undefined
     });
+    setCreateError(null);
     setCreateModalOpen(true);
   };
 
   const openEdit = (user: any) => {
     editForm.reset({
       ...user,
-      password: "", // don't populate password
+      password: "",
     });
+    setEditError(null);
     setEditingUser(user);
   };
 
@@ -142,7 +150,7 @@ export default function Users() {
 
   const submitEdit = (data: UserForm) => {
     const payload = { ...data };
-    if (!payload.password) delete payload.password; // Omit if empty
+    if (!payload.password) delete payload.password;
     updateUser({ id: editingUser.id, data: payload as any });
   };
 
@@ -238,10 +246,13 @@ export default function Users() {
                       {format(new Date(u.createdAt), 'MMM dd, yyyy')}
                     </td>
                     <td className="px-6 py-4 text-right space-x-2">
-                      <Button variant="ghost" size="icon" onClick={() => openEdit(u)} className="h-8 w-8 text-blue-600 hover:text-blue-700 hover:bg-blue-50">
-                        <Edit2 className="h-4 w-4" />
-                      </Button>
-                      {currentUser.id !== u.id && (
+                      {/* Admin cannot edit Superadmin users */}
+                      {(isSuperadmin || u.role?.slug !== "superadmin") && (
+                        <Button variant="ghost" size="icon" onClick={() => openEdit(u)} className="h-8 w-8 text-blue-600 hover:text-blue-700 hover:bg-blue-50">
+                          <Edit2 className="h-4 w-4" />
+                        </Button>
+                      )}
+                      {currentUser.id !== u.id && (isSuperadmin || u.role?.slug !== "superadmin") && (
                         <Button variant="ghost" size="icon" onClick={() => setDeletingUser(u)} className="h-8 w-8 text-red-600 hover:text-red-700 hover:bg-red-50">
                           <Trash2 className="h-4 w-4" />
                         </Button>
@@ -254,11 +265,6 @@ export default function Users() {
           </table>
         </div>
       </Card>
-
-      {/* Form Fields Component for reuse */}
-      <div className="hidden">
-        {/* Just declaring it inline below instead */}
-      </div>
 
       {/* CREATE MODAL */}
       <Modal isOpen={isCreateModalOpen} onClose={() => { setCreateModalOpen(false); setCreateError(null); }} title="Create New User">
@@ -290,11 +296,13 @@ export default function Users() {
                 className="flex h-11 w-full rounded-xl border-2 border-border bg-white px-4 py-2 text-sm focus-visible:outline-none focus-visible:border-accent"
               >
                 <option value="">Select Role</option>
-                {roles?.map(r => (
+                {availableRoles?.map(r => (
                   <option key={r.id} value={r.id}>{r.name}</option>
                 ))}
               </select>
+              {createForm.formState.errors.roleId && <p className="text-xs text-destructive mt-1">Role is required</p>}
             </div>
+            {/* Tenant selector: Superadmin only. Admin users always inherit their own tenant. */}
             {isSuperadmin && (
               <div className="col-span-2">
                 <Label>Tenant (Optional for Superadmin)</Label>
@@ -307,6 +315,11 @@ export default function Users() {
                     <option key={t.id} value={t.id}>{t.name} ({t.code})</option>
                   ))}
                 </select>
+              </div>
+            )}
+            {isAdmin && (
+              <div className="col-span-2 rounded-xl border-2 border-border bg-secondary/30 px-4 py-3 text-sm text-muted-foreground">
+                User will be created in your tenant: <span className="font-semibold text-foreground">{currentUser?.tenant?.name || "your tenant"}</span>
               </div>
             )}
             <div className="col-span-2 flex items-center gap-2 mt-2">
@@ -348,11 +361,12 @@ export default function Users() {
                 {...editForm.register("roleId")}
                 className="flex h-11 w-full rounded-xl border-2 border-border bg-white px-4 py-2 text-sm focus-visible:outline-none focus-visible:border-accent"
               >
-                {roles?.map(r => (
+                {availableRoles?.map(r => (
                   <option key={r.id} value={r.id}>{r.name}</option>
                 ))}
               </select>
             </div>
+            {/* Only Superadmin can reassign tenants */}
             {isSuperadmin && (
               <div className="col-span-2">
                 <Label>Tenant</Label>

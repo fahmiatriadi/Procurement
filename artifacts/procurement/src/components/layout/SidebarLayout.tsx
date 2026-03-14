@@ -36,7 +36,7 @@ export function SidebarLayout({ children }: { children: ReactNode }) {
   const navItems = [
     { name: "Dashboard", href: "/", icon: LayoutDashboard, visible: true },
     { name: "Tenants", href: "/tenants", icon: Building2, visible: isSuperadmin },
-    { name: "Users", href: "/users", icon: Users, visible: true },
+    { name: "Users", href: "/users", icon: Users, visible: !isGA },
     { name: "Roles", href: "/roles", icon: ShieldCheck, visible: true },
   ];
 

@@ -1,0 +1,171 @@
+We need to fix and harden the authorization and tenant isolation rules in the system.
+
+This is a multi-tenant system. Data isolation between tenants is critical.
+
+Please enforce the following rules strictly both in the backend and frontend.
+
+--------------------------------------------------
+1. ROLE DEFINITIONS
+--------------------------------------------------
+
+Superadmin
+- Global system administrator
+- Can access all tenants
+- Can create users in any tenant
+- Can assign any role
+
+Admin
+- Tenant-level administrator
+- Can ONLY access data within their own tenant
+- Cannot access or manage other tenants
+- Cannot create or assign Superadmin role
+
+GA
+- Operational user
+- Can only access operational modules
+- Cannot manage users
+
+--------------------------------------------------
+2. USER CREATION RULES
+--------------------------------------------------
+
+Superadmin can create:
+- Superadmin
+- Admin
+- GA
+in any tenant.
+
+Admin can create:
+- Admin
+- GA
+but ONLY inside their own tenant.
+
+Admin MUST NOT be able to:
+- create Superadmin
+- assign Superadmin role
+- create users in another tenant
+
+GA cannot create users at all.
+
+--------------------------------------------------
+3. TENANT ISOLATION RULES
+--------------------------------------------------
+
+Admin users must only see and manage data within their own tenant.
+
+Admin must NOT be able to:
+- view tenants belonging to other companies
+- create users in other tenants
+- edit users in other tenants
+- assign users to other tenants
+
+GA must only see data inside their tenant and must not access user management.
+
+Superadmin can access all tenants.
+
+--------------------------------------------------
+4. FRONTEND RESTRICTIONS
+--------------------------------------------------
+
+Update UI behavior accordingly:
+
+For Superadmin:
+- Show all tenants
+- Allow creating any role
+- Allow selecting tenant when creating user
+
+For Admin:
+- Hide tenant selector when creating user
+- Automatically assign their own tenant
+- Role dropdown must only show:
+  - Admin
+  - GA
+
+For GA:
+- Hide Users menu completely
+- Hide Create User button
+- Prevent access to /users routes
+
+--------------------------------------------------
+5. BACKEND AUTHORIZATION (CRITICAL)
+--------------------------------------------------
+
+Do NOT rely only on frontend restrictions.
+
+Server must enforce rules:
+
+If Admin tries to:
+- create Superadmin
+- create user in other tenant
+- modify Superadmin
+Return HTTP 403 Forbidden.
+
+If GA tries to:
+- create user
+- access user management endpoints
+Return HTTP 403 Forbidden.
+
+Every user creation request must validate:
+- role permissions
+- tenant ownership
+
+--------------------------------------------------
+6. DATABASE VALIDATION
+--------------------------------------------------
+
+Ensure user records always contain:
+
+tenant_id
+
+Rules:
+- Admin-created users must inherit admin's tenant_id
+- Superadmin can assign tenant_id freely
+- GA cannot create users
+
+--------------------------------------------------
+7. SECURITY REVIEW
+--------------------------------------------------
+
+Please review and secure all user management actions:
+
+Create user
+Edit user
+Delete user
+Activate / deactivate user
+Assign role
+Assign tenant
+
+Ensure tenant isolation is enforced everywhere.
+
+--------------------------------------------------
+8. TEST SCENARIOS
+--------------------------------------------------
+
+After implementing the fixes, test the following:
+
+Superadmin:
+- Can create Superadmin/Admin/GA
+- Can assign any tenant
+
+Admin:
+- Can create Admin and GA
+- Cannot see or select other tenants
+- Cannot create Superadmin
+
+GA:
+- Cannot see Users menu
+- Cannot access user creation
+- Cannot access user API endpoints
+
+--------------------------------------------------
+9. REPORT
+--------------------------------------------------
+
+After fixing:
+
+Explain:
+1. What the root cause of the bug was
+2. What backend authorization logic was added
+3. What frontend restrictions were added
+4. How tenant isolation is now enforced
+5. Provide a summary of test results
