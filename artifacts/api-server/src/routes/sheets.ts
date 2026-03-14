@@ -2,7 +2,7 @@ import { Router } from "express";
 import { db, procurementDocumentsTable, vendorsTable, auditLogsTable, documentItemsTable, usersTable, sheetsExportLogsTable } from "@workspace/db";
 import { eq, and, or, ilike, desc, isNull } from "drizzle-orm";
 import { requireAuth } from "../lib/auth.js";
-import { getAccessToken, createSpreadsheet, ensureSheet, clearAndWriteSheet } from "../lib/google-sheets.js";
+import { isGoogleSheetsConnected, createSpreadsheet, ensureSheet, clearAndWriteSheet } from "../lib/google-sheets.js";
 
 const router = Router();
 router.use(requireAuth);
@@ -194,8 +194,8 @@ router.post("/export", async (req, res) => {
     return;
   }
 
-  const token = await getAccessToken();
-  if (!token) {
+  const connected = await isGoogleSheetsConnected();
+  if (!connected) {
     res.status(503).json({
       error: "Not Connected",
       message: "Google Sheets integration is not connected. Please connect your Google account via the integration settings.",
@@ -253,14 +253,14 @@ router.post("/export", async (req, res) => {
     if (providedSpreadsheetId) {
       spreadsheetId = providedSpreadsheetId;
       spreadsheetUrl = `https://docs.google.com/spreadsheets/d/${spreadsheetId}`;
-      await ensureSheet(token, spreadsheetId, sheetTitle);
+      await ensureSheet(spreadsheetId, sheetTitle);
     } else {
-      const created = await createSpreadsheet(token, spreadsheetTitle, sheetTitle);
+      const created = await createSpreadsheet(spreadsheetTitle, sheetTitle);
       spreadsheetId = created.spreadsheetId;
       spreadsheetUrl = created.url;
     }
 
-    await clearAndWriteSheet(token, spreadsheetId, sheetTitle, exportData.headers, exportData.rows);
+    await clearAndWriteSheet(spreadsheetId, sheetTitle, exportData.headers, exportData.rows);
   } catch (err: any) {
     console.error("[sheets/export] Sheets API error:", err);
     await db.insert(sheetsExportLogsTable).values({
