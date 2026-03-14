@@ -1,11 +1,11 @@
-import { pgTable, serial, integer, text, boolean, timestamp } from "drizzle-orm/pg-core";
+import { pgTable, serial, integer, text, boolean, timestamp, unique } from "drizzle-orm/pg-core";
 import { tenantsTable } from "./tenants";
 import { usersTable } from "./users";
 
 export const vendorsTable = pgTable("vendors", {
   id: serial("id").primaryKey(),
   tenantId: integer("tenant_id").references(() => tenantsTable.id, { onDelete: "cascade" }),
-  vendorCode: text("vendor_code").notNull(),
+  vendorCode: text("vendor_code").notNull().unique(),
   vendorName: text("vendor_name").notNull(),
   vendorType: text("vendor_type"),
   category: text("category"),

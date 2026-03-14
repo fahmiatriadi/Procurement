@@ -1,0 +1,121 @@
+We want to improve the Vendor Code generation system.
+
+Vendor codes must be automatically generated and follow a strict format.
+
+There are two types of vendors in the system:
+
+1. Tenant Vendor
+2. Global Vendor
+
+--------------------------------------------------
+1. TENANT VENDOR CODE FORMAT
+--------------------------------------------------
+
+Format:
+
+[TENANT_CODE]-VND-[YEAR]-[RUNNING_NUMBER]
+
+Examples:
+GSM-VND-2026-0001
+GSM-VND-2026-0002
+AAM-VND-2026-0001
+
+Rules:
+- sequence must reset every year
+- sequence must be unique per tenant and per year
+- running number must be padded to 4 digits
+- tenant_code comes from the tenant record
+
+--------------------------------------------------
+2. GLOBAL VENDOR CODE FORMAT
+--------------------------------------------------
+
+Format:
+
+GLOBAL-VND-[YEAR]-[RUNNING_NUMBER]
+
+Examples:
+GLOBAL-VND-2026-0001
+GLOBAL-VND-2026-0002
+
+Rules:
+- only Superadmin can create Global Vendors
+- numbering is global (not per tenant)
+- sequence resets every year
+
+--------------------------------------------------
+3. UI CHANGES
+
+In the Add Vendor form:
+
+- remove manual input for Vendor Code
+- show vendor code as read-only OR hide the field
+- display helper text:
+  "Vendor code will be generated automatically."
+
+After vendor is created:
+- show the generated vendor code in vendor list
+- show vendor code in vendor detail page
+
+--------------------------------------------------
+4. BACKEND LOGIC
+
+Vendor code generation must:
+
+- be done in backend
+- use a safe transaction
+- prevent race conditions
+- guarantee uniqueness
+
+If vendor type is TENANT:
+use format:
+TENANT_CODE-VND-YEAR-SEQUENCE
+
+If vendor type is GLOBAL:
+use format:
+GLOBAL-VND-YEAR-SEQUENCE
+
+--------------------------------------------------
+5. DATABASE CHANGES
+
+Create a sequence table if needed:
+
+vendor_number_sequences
+
+Fields:
+id
+tenant_id (nullable)
+type (tenant/global)
+year
+last_number
+
+Rules:
+- tenant vendor sequence uses tenant_id
+- global vendor sequence uses type=global
+
+--------------------------------------------------
+6. VALIDATION
+
+Ensure:
+
+- vendor_code has unique constraint
+- no duplicate codes can exist
+- code generation works even if multiple users create vendors simultaneously
+
+--------------------------------------------------
+7. TENANT SECURITY
+
+- Admin and GA can only create vendors in their own tenant
+- Admin cannot create Global Vendors
+- GA cannot create Global Vendors
+- Only Superadmin can create Global Vendors
+
+--------------------------------------------------
+8. REPORT
+
+After implementing explain:
+
+- how the vendor code is generated
+- how yearly reset works
+- how uniqueness is guaranteed
+- what database changes were made

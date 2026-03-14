@@ -115,16 +115,48 @@ const lhLogoUrl = `${API_BASE}/storage${defaultLH.logoPath}`
 ```
 Each letterhead contains all fields needed for a PDF header: headerText, address, phone, email, NPWP, and optional logo.
 
-## Phase 2 — Procurement Features (Next)
+## Phase 2 — Procurement Features (Completed)
 
-- Vendor management (per-tenant + global vendor master)
-- SPK/PO document creation with multi-item support
-- Tax handling (PPN + PPh) per item
-- Approval workflow
-- Realization/actual cost tracking
-- PDF generation per tenant
-- Excel/CSV export
-- Document number sequences (per-tenant)
+### Features Built
+1. **Vendor management** — per-tenant vendors (Admin/Superadmin CRUD), global vendors (Superadmin only), GA read-only. Auto-generated vendor codes with yearly sequences.
+2. **Vendor code generation** — format `{TENANT_CODE}-VND-{YEAR}-{NNNN}` for tenant vendors; `GLOBAL-VND-{YEAR}-{NNNN}` for global. Atomic upsert on `vendor_number_sequences` table prevents race conditions. Sequence resets yearly.
+3. **SPK/PO documents** — multi-item procurement documents, per-item PPN/PPh tax calculations, auto document number `SPK/GESM/JKT/III/2026/0001` via `document_sequences`
+4. **Approval workflow** — Submit → Approve/Reject/Request Revision → Revised → Approved; full approval log history
+5. **Realizations** — document-level actual cost tracking (amount, date, reference no, notes)
+6. **Expenses** — additional expense tracking per document
+7. **Audit Logs** — tenant-scoped action log; visible to Admin+Superadmin
+
+### Database Tables Added
+- `vendors` — vendor master data; `vendor_code` has unique constraint
+- `vendor_number_sequences` — atomic sequence table; unique on `(scope_key, year)`; scope_key = "GLOBAL" or "TENANT_{id}"
+- `procurement_documents` — SPK/PO with status machine
+- `document_items` — line items with tax fields
+- `approval_logs` — approval history per document
+- `document_realizations` — actual spending records
+- `audit_logs` — all user actions
+
+### Permission Matrix
+| Action | Superadmin | Admin | GA |
+|--------|-----------|-------|----|
+| Vendors global CRUD | ✓ | ✗ | ✗ |
+| Vendors tenant CRUD | ✓ | own tenant | view |
+| Documents create/edit | ✓ | ✓ | own docs |
+| Documents approve | ✓ | ✓ | ✗ |
+| Realizations/Expenses | ✓ | ✓ | ✓ |
+| Audit Logs view | ✓ | own tenant | ✗ |
+
+### New API Endpoints
+- `GET/POST /api/vendors` — vendor list/create
+- `GET/PUT/DELETE /api/vendors/:id` — vendor detail/update/delete
+- `GET/POST /api/documents` — document list/create
+- `GET/PUT /api/documents/:id` — document detail/update
+- `POST /api/documents/:id/submit|approve|reject|request-revision|cancel` — approval actions
+- `GET/POST /api/documents/:id/realizations` — realizations
+- `GET/POST /api/documents/:id/expenses` — expenses
+- `GET /api/audit-logs` — audit log listing
+
+### apiFetch pattern
+All procurement pages use `customFetch` from `@workspace/api-client-react` which already parses JSON and throws `ApiError` on failure. The `apiFetch` wrapper just re-throws with `err.message`. Do NOT call `.json()` on the result — it's already parsed.
 
 ## Running Migrations
 
