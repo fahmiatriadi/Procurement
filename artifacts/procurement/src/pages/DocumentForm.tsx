@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { customFetch } from "@workspace/api-client-react";
 import { SidebarLayout } from "@/components/layout/SidebarLayout";
 import { Button, Input, Label, Card } from "@/components/ui";
@@ -7,6 +7,7 @@ import { ArrowLeft, Plus, Trash2, AlertCircle } from "lucide-react";
 import { useLocation, useParams } from "wouter";
 import { useAuth } from "@/hooks/use-auth";
 import { format } from "date-fns";
+import { VendorCombobox } from "@/components/VendorCombobox";
 
 const BASE = import.meta.env.BASE_URL;
 
@@ -57,25 +58,23 @@ export default function DocumentForm() {
     enabled: isEdit,
   });
 
-  const { data: vendorsData } = useQuery({
-    queryKey: ["vendors-all"],
-    queryFn: () => apiFetch("/vendors?limit=200"),
-  });
+  const [initialVendor, setInitialVendor] = useState<any>(null);
 
   useEffect(() => {
     if (existingDoc && isEdit) {
-      setDocType(existingDoc.documentType);
-      setSubject(existingDoc.subject || "");
-      setVendorId(existingDoc.vendorId ?? null);
-      setIssueDate(existingDoc.issueDate ? format(new Date(existingDoc.issueDate), "yyyy-MM-dd") : format(new Date(), "yyyy-MM-dd"));
-      setBranchCode(existingDoc.branchCode || "");
-      setRequesterName(existingDoc.requesterName || "");
-      setRequesterDept(existingDoc.requesterDepartment || "");
-      setPaymentTerms(existingDoc.paymentTerms || "");
-      setCurrency(existingDoc.currency || "IDR");
-      setNotes(existingDoc.notes || "");
-      if (existingDoc.items?.length > 0) {
-        setItems(existingDoc.items.map((i: any) => ({
+      setDocType((existingDoc as any).documentType);
+      setSubject((existingDoc as any).subject || "");
+      setVendorId((existingDoc as any).vendorId ?? null);
+      setInitialVendor((existingDoc as any).vendor ?? null);
+      setIssueDate((existingDoc as any).issueDate ? format(new Date((existingDoc as any).issueDate), "yyyy-MM-dd") : format(new Date(), "yyyy-MM-dd"));
+      setBranchCode((existingDoc as any).branchCode || "");
+      setRequesterName((existingDoc as any).requesterName || "");
+      setRequesterDept((existingDoc as any).requesterDepartment || "");
+      setPaymentTerms((existingDoc as any).paymentTerms || "");
+      setCurrency((existingDoc as any).currency || "IDR");
+      setNotes((existingDoc as any).notes || "");
+      if ((existingDoc as any).items?.length > 0) {
+        setItems((existingDoc as any).items.map((i: any) => ({
           itemNo: i.itemNo, description: i.description, qty: Number(i.qty), unit: i.unit || "unit",
           unitPrice: Number(i.unitPrice), ppnApplicable: i.ppnApplicable, ppnRate: Number(i.ppnRate),
           pphApplicable: i.pphApplicable, pphType: i.pphType || "", pphRate: Number(i.pphRate), notes: i.notes || "",
@@ -84,8 +83,6 @@ export default function DocumentForm() {
       }
     }
   }, [existingDoc]);
-
-  const vendors = vendorsData?.data ?? [];
 
   const addItem = () => setItems(prev => [...prev, { ...EMPTY_ITEM, itemNo: prev.length + 1 }]);
   const removeItem = (idx: number) => setItems(prev => prev.filter((_, i) => i !== idx).map((x, i) => ({ ...x, itemNo: i + 1 })));
@@ -199,10 +196,12 @@ export default function DocumentForm() {
             </div>
             <div>
               <Label>Vendor</Label>
-              <select value={vendorId ?? ""} onChange={e => setVendorId(e.target.value ? Number(e.target.value) : null)} className="flex h-11 w-full rounded-xl border-2 border-border bg-white px-4 py-2 text-sm">
-                <option value="">— Select Vendor —</option>
-                {vendors.map((v: any) => <option key={v.id} value={v.id}>{v.vendorName} ({v.vendorCode})</option>)}
-              </select>
+              <VendorCombobox
+                value={vendorId}
+                onChange={(id) => setVendorId(id)}
+                initialVendor={initialVendor}
+                placeholder="Search by name or code…"
+              />
             </div>
             <div>
               <Label>Branch Code</Label>
